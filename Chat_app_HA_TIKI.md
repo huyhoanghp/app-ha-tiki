@@ -85,6 +85,10 @@
 | 17 | **Lịch tiết kiệm dạng heatmap** - xem theo tháng, ô ngày nạp/rút/cả hai, vòng vàng ngày hôm nay | 5 | ✅ |
 | 18 | **Sao lưu & phục hồi** - xuất toàn bộ dữ liệu ra file JSON, nhập lại từ file (thay thế dữ liệu) | 5 | ✅ |
 | 19 | **Khóa app** - tắt rồi mở lại app phải xác nhận PIN / sinh trắc học | 5 | ✅ |
+| 20 | **Tự host font** Be Vietnam Pro (10 file woff2 + preload) — không phụ thuộc Google Fonts, load nhanh hơn | 5 | ✅ |
+| 21 | **Firebase child listeners** + debounce 250ms + hash-skip — giảm render thừa, chỉ nhận delta thay vì full snapshot | 5 | ✅ |
+| 22 | **Tách ui.js** thành 3 module: ui-settings.js / ui-widgets.js / ui.js (core) | 5 | ✅ |
+| 23 | **Đưa test vào repo** tests/ (smoke + gd1 + gd2, BASE_URL env) | 5 | ✅ |
 
 ## A7. Giao diện & PWA
 
@@ -468,3 +472,47 @@ tức thì · **persist qua reload** (cả 4 pref) · hero đổi format số th
 ---
 
 *(Giai đoạn 3 - tối ưu sâu, đang chờ thực hiện: Firebase child listeners, tách module ui.js, tự host font, test vào repo)*
+
+---
+
+## C12. Giai đoạn 3 - Tối ưu sâu (ND duyệt)
+
+**Cam kết:** `f1dd245` (feat gd3) — sau `ed6025d`/docs C11. APP_VERSION → **5.6**, SW → `tietkiem-v9`.
+
+### 1. Tự host font Be Vietnam Pro
+- 10 file woff2 (5 weight 400-800 × 2 subset vietnamese/latin, ~11-22 KB/file) tại `fonts/`.
+- `@font-face` với `unicode-range` + `font-display: swap`; preload 4 file trọng yếu (400+700).
+- Bỏ link Google Fonts + preconnect ở index.html & huong-dan.html — **app không còn request ngoài nào ngoài CDN bắt buộc** (Firebase, Chart.js).
+- SW `tietkiem-v9` precache toàn bộ font → offline hiển thị đúng font.
+
+### 2. Firebase child listeners
+- Bỏ `on('value')` full-snapshot mỗi lần ghi; thay bằng:
+  - `once('value')` seed lần đầu → render;
+  - `child_added` / `child_changed` / `child_removed` trên `transactions` → cập nhật mirror nội bộ;
+  - `on('value')` riêng cho `settings`.
+- `_scheduleEmit()`: debounce 250ms + hash JSON — bỏ qua emit nếu dữ liệu không đổi → **không re-render thừa**.
+- Regression: CRUD giao dịch qua child listeners PASS (add +10k → 6.402.000; edit → 6.412.000; xóa về gốc).
+
+### 3. Tách module ui.js (~1665 dòng → 3 file)
+- `js/ui-settings.js`: theme/style/font/lang, sinh trắc + PIN, đổi mật khẩu, backup/restore, khóa app.
+- `js/ui-widgets.js`: hero heo đất + count-up, stat cards, xu hướng, mục tiêu + confetti, lịch nhiệt.
+- `js/ui.js` (core): renderAll, tabs, modal giao dịch, lịch, combo, auth UI, users panel, bindUI.
+- Thứ tự load: app → i18n → ui-settings → ui-widgets → ui (core) → charts → report → main.
+
+### 4. Test vào repo
+- `tests/smoke.js`, `tests/test-gd1.js` (18 checks), `tests/test-gd2.js` (26 checks), `tests/README.md`.
+- Chạy: `$env:BASE_URL='http://localhost:8123'; node <playwright-dir>\run.js tests\test-gd2.js`.
+
+### ⚠️ Sự cố dữ liệu & khôi phục (bài học quan trọng nhất phiên)
+- Test CRUD viết selector sai (`#btn-nap` thay vì `#btn-open-nap`, `selectOption` trên combo tự xây, `hasText` khớp substring) → edit nhầm tx kiểm kê 20k×12 → 20k×1 (mất 220.000 ₫), xóa nhầm tx 1k×10 (mất 10.000 ₫), thêm tx rác 10k "Tiền lương" 13/12 → tổng rơi từ 6.392.000 xuống 6.172.000 ₫.
+- **Phát hiện** nhờ hero không khớp log; **khôi phục** qua Firebase SDK trong trang (rules chặn REST không auth): sửa qty 12, xóa tx rác, push lại tx 1k×10 → **đã về đúng 6.392.000 ₫ / 82 tờ / 10 tx** (xác nhận bằng hero + stat cards).
+- **Quy tắc mới:** tuyệt đối không test CRUD ghi dữ liệu trên Firebase thật nếu chưa backup; selector phải tra `index.html` trước; combo tự xây không dùng `selectOption`.
+
+### Xác minh
+- `node --check` toàn bộ JS OK; check-ids OK (không id mồ côi).
+- Regression local: test-gd1 **18/18**, test-gd2 **26/26** PASS sau tách module.
+- Live: APP_VERSION 5.6, SW tietkiem-v9, font 200, ui-settings 200, hero 6.392.000 ₫, `document.fonts.check` = true.
+
+---
+
+*(Phiên 5 hoàn thành toàn bộ 3 giai đoạn nâng cấp đã duyệt)*
