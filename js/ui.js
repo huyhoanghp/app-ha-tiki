@@ -8,7 +8,7 @@ let calMonth = 0;
 let pinResolver = null;
 let pinMode = 'setup';
 
-/* ================= THEME ================= */
+/* ================= THEME & UI PREFS ================= */
 
 const THEME_KEY = 'tk_theme';
 
@@ -19,8 +19,6 @@ function applyTheme(theme, save) {
     if (save) localStorage.setItem(THEME_KEY, t);
     else localStorage.removeItem(THEME_KEY);
   } catch (e) {}
-  const icon = $id('btn-theme');
-  if (icon) icon.textContent = t === 'dark' ? '☀️' : '🌙';
   if (typeof renderCharts === 'function' && state.user) renderCharts();
   if (typeof renderReportCharts === 'function' && state.user && $id('tab-baocao').classList.contains('active')) renderReportCharts();
 }
@@ -31,10 +29,20 @@ function initTheme() {
   applyTheme(t || state.settings.theme || 'light', !!t);
 }
 
-async function toggleTheme() {
-  const next = isDarkTheme() ? 'light' : 'dark';
-  applyTheme(next, true);
-  state.settings.theme = next;
+function initUiPrefs() {
+  try {
+    const s = localStorage.getItem('tk_uistyle');
+    if (s) applyUiStyle(s, false);
+    const f = localStorage.getItem('tk_fontscale');
+    if (f) applyFontScale(parseFloat(f), false);
+    const savedLang = localStorage.getItem('tk_lang');
+    if (savedLang) state.settings.lang = savedLang;
+  } catch (e) {}
+  applyI18n();
+}
+
+async function persistSettings(patch) {
+  Object.assign(state.settings, patch);
   try { await store.saveSettings(state.settings); } catch (e) {}
 }
 
@@ -51,9 +59,9 @@ function comboItemsFor(id) {
   if (id === 'tx-source') return (state.settings.sources || []).map((s) => ({ value: s, label: s }));
   if (id === 'tx-purpose') return (state.settings.purposes || []).map((s) => ({ value: s, label: s }));
   if (id === 'f-type') return [
-    { value: '', label: '📋 Tất cả loại' },
-    { value: 'nap', label: '💰 Nạp tiền' },
-    { value: 'rut', label: '💸 Rút tiền' }
+    { value: '', label: t('combo.allTypes') },
+    { value: 'nap', label: t('combo.nap') },
+    { value: 'rut', label: t('combo.rut') }
   ];
   return [];
 }
@@ -75,7 +83,7 @@ function openCombo(combo) {
   let html = items.map((it) =>
     `<div class="combo-item" data-v="${escHtml(it.value)}" data-l="${escHtml(it.label)}">${escHtml(it.label)}</div>`
   ).join('');
-  if (allowCustom) html += '<div class="combo-item combo-custom">✏️ Nhập khác...</div>';
+  if (allowCustom) html += '<div class="combo-item combo-custom">' + escHtml(t('combo.custom')) + '</div>';
   menu.innerHTML = html;
   menu.querySelectorAll('.combo-item').forEach((el) => {
     el.addEventListener('click', (ev) => {
@@ -130,7 +138,7 @@ function openDatePicker(el) {
 }
 
 function renderCalendar() {
-  $id('cal-title').textContent = 'Tháng ' + calMonth + '/' + calYear;
+  $id('cal-title').textContent = t('cal.title', { m: calMonth, y: calYear });
   const grid = $id('cal-grid');
   const first = new Date(calYear, calMonth - 1, 1);
   let startDow = first.getDay();
@@ -138,7 +146,7 @@ function renderCalendar() {
   const daysInMonth = new Date(calYear, calMonth, 0).getDate();
   const todayIso = todayStr();
   const sel = dateTarget ? (dateTarget.dataset.iso || '') : '';
-  let html = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((d) => `<div class="cal-dow">${d}</div>`).join('');
+  let html = [1, 2, 3, 4, 5, 6, 7].map((i) => `<div class="cal-dow">${escHtml(t('cal.dow' + i))}</div>`).join('');
   for (let i = 0; i < startDow; i++) html += '<div class="cal-day cal-empty"></div>';
   for (let d = 1; d <= daysInMonth; d++) {
     const iso = calYear + '-' + String(calMonth).padStart(2, '0') + '-' + String(d).padStart(2, '0');
@@ -226,21 +234,19 @@ async function bioAvailable() {
 
 function bioErrText(err) {
   const m = (err && err.message) || '';
-  if (m.indexOf('credential manager') > -1) return 'Trình quản lý thông tin xác thực của thiết bị từ chối yêu cầu';
-  if (err && err.name === 'NotAllowedError') return 'Bị hủy hoặc hết thời gian chờ';
-  if (err && err.name === 'NotSupportedError') return 'Thiết bị không hỗ trợ';
-  if (err && err.name === 'SecurityError') return 'Lỗi bảo mật (rp.id không khớp)';
-  return m || 'Lỗi không rõ';
+  if (m.indexOf('credential manager') > -1) return t('bio.err.credman');
+  if (err && err.name === 'NotAllowedError') return t('bio.err.cancelled');
+  if (err && err.name === 'NotSupportedError') return t('bio.err.unsupported');
+  if (err && err.name === 'SecurityError') return t('bio.err.security');
+  return m || t('bio.err.unknown');
 }
 
 function openPinModal(mode) {
   pinMode = mode;
   return new Promise((resolve) => {
     pinResolver = resolve;
-    $id('pin-title').textContent = mode === 'setup' ? '🔐 Tạo PIN dự phòng' : '🔐 Nhập PIN nhanh';
-    $id('pin-sub').textContent = mode === 'setup'
-      ? 'Thiết bị này không bật được sinh trắc học. Tạo PIN 4–6 chữ số để đăng nhập nhanh trên thiết bị này.'
-      : 'Nhập PIN bạn đã tạo cho thiết bị này.';
+    $id('pin-title').textContent = mode === 'setup' ? t('pin.setupTitle') : t('pin.enterTitle');
+    $id('pin-sub').textContent = mode === 'setup' ? t('pin.setupSub') : t('pin.enterSub');
     $id('pin-input').value = '';
     $id('pin-input2').value = '';
     $id('pin-input2').classList.toggle('hidden', mode !== 'setup');
@@ -261,9 +267,9 @@ function closePinModal(result) {
 function confirmPin() {
   const p1 = $id('pin-input').value.trim();
   const p2 = $id('pin-input2').value.trim();
-  if (!/^\d{4,6}$/.test(p1)) { toast('⚠️ PIN gồm 4–6 chữ số'); return; }
+  if (!/^\d{4,6}$/.test(p1)) { toast(t('pin.warn')); return; }
   if (pinMode === 'setup') {
-    if (p1 !== p2) { toast('⚠️ PIN nhập lại không khớp'); return; }
+    if (p1 !== p2) { toast(t('pin.mismatch')); return; }
     closePinModal(p1);
   } else {
     closePinModal(p1);
@@ -296,10 +302,10 @@ async function bioLogin() {
   const btn = $id('btn-bio-login');
   const restore = () => {
     btn.disabled = false;
-    btn.textContent = '👆 Đăng nhập nhanh (sinh trắc / PIN)';
+    btn.textContent = t('btn.bioLogin');
   };
   btn.disabled = true;
-  btn.textContent = '⏳ Đang xác thực...';
+  btn.textContent = t('bio.verifying');
   try {
     if (data.credId) {
       try {
@@ -319,7 +325,7 @@ async function bioLogin() {
           return;
         }
       } catch (err) {
-        toast('⚠️ Sinh trắc không thành công (' + bioErrText(err) + ') — thử PIN nhanh');
+        toast(t('bio.toastBioFail', { err: bioErrText(err) }));
       }
     }
     if (data.pin) {
@@ -327,12 +333,12 @@ async function bioLogin() {
       if (pin && pin === data.pin) {
         doBioLogin(email, data);
       } else if (pin) {
-        toast('❌ PIN không đúng');
+        toast(t('pin.wrong'));
       }
       restore();
       return;
     }
-    toast('⚠️ Thiết bị này chưa có PIN dự phòng — hãy đăng nhập bằng mật khẩu rồi bật lại đăng nhập nhanh');
+    toast(t('bio.toastNoPin'));
     restore();
   } catch (err) {
     restore();
@@ -340,19 +346,19 @@ async function bioLogin() {
 }
 
 async function toggleBioSetting(enabled) {
-  if (!isFirebase) { $id('st-bio').checked = false; toast('🔒 Chỉ dùng được khi kết nối Firebase'); return; }
+  if (!isFirebase) { $id('st-bio').checked = false; toast(t('bio.toastNoFirebase')); return; }
   const email = state.user && state.user.email;
   if (!email) return;
   if (!enabled) {
     bioRemove(email);
-    toast('✅ Đã tắt đăng nhập nhanh trên thiết bị này');
+    toast(t('bio.toastDisabled'));
     updateBioNote();
     return;
   }
   const pwd = $id('st-curpass').value;
   if (!pwd) {
     $id('st-bio').checked = false;
-    toast('⚠️ Nhập "Mật khẩu hiện tại" bên trên trước khi bật đăng nhập nhanh');
+    toast(t('bio.toastNeedPwd'));
     return;
   }
   let credId = '';
@@ -404,7 +410,7 @@ async function toggleBioSetting(enabled) {
   }
   if (credId) {
     bioSet(email, { credId: credId, pwd: obfuscate(pwd), pin: '' });
-    toast('✅ Đã bật đăng nhập bằng sinh trắc học trên thiết bị này');
+    toast(t('bio.toastBioOn'));
   } else {
     const pin = await openPinModal('setup');
     if (!pin) {
@@ -413,7 +419,7 @@ async function toggleBioSetting(enabled) {
       return;
     }
     bioSet(email, { credId: '', pwd: obfuscate(pwd), pin: pin });
-    toast('✅ Đã bật đăng nhập nhanh bằng PIN cho thiết bị này');
+    toast(t('bio.toastPinOn'));
   }
   updateBioNote();
   updateBioLoginVisibility();
@@ -425,26 +431,26 @@ function updateBioNote() {
   bioAvailable().then((ok) => {
     const email = state.user && state.user.email;
     const d = email ? bioGetAll()[email] : null;
-    if (d && d.credId) note.textContent = 'Đang BẬT sinh trắc học cho ' + email + ' — màn hình đăng nhập sẽ có nút "Đăng nhập nhanh".';
-    else if (d && d.pin) note.textContent = 'Đang BẬT đăng nhập nhanh bằng PIN cho ' + email + ' (thiết bị không hỗ trợ sinh trắc học).';
-    else if (!ok) note.textContent = 'Thiết bị/trình duyệt này không hỗ trợ WebAuthn sinh trắc (ví dụ Chrome trên Xiaomi/Redmi). Khi bật, app sẽ tự đề nghị tạo PIN 4–6 số dự phòng để đăng nhập nhanh.';
-    else note.textContent = 'Đang TẮT. Bật để đăng nhập nhanh bằng vân tay/khuôn mặt/PIN trên thiết bị này — nếu thiết bị không hỗ trợ, app sẽ dùng PIN dự phòng (cần nhập mật khẩu hiện tại bên trên).';
+    if (d && d.credId) note.textContent = t('bio.noteOnBio', { email: email });
+    else if (d && d.pin) note.textContent = t('bio.noteOnPin', { email: email });
+    else if (!ok) note.textContent = t('bio.noteUnsupported');
+    else note.textContent = t('bio.noteOff');
   });
 }
 
 /* ================= PASSWORD CHANGE ================= */
 
 async function changePassword() {
-  if (!isFirebase) { toast('🔒 Chỉ dùng được khi kết nối Firebase'); return; }
+  if (!isFirebase) { toast(t('bio.toastNoFirebase')); return; }
   const cur = $id('st-curpass').value;
   const nw = $id('st-newpass').value;
   const nw2 = $id('st-newpass2').value;
-  if (!cur || !nw) { toast('⚠️ Nhập mật khẩu hiện tại và mật khẩu mới'); return; }
-  if (nw.length < 6) { toast('⚠️ Mật khẩu mới tối thiểu 6 ký tự'); return; }
-  if (nw !== nw2) { toast('⚠️ Mật khẩu nhập lại không khớp'); return; }
+  if (!cur || !nw) { toast(t('pw.toastNeedBoth')); return; }
+  if (nw.length < 6) { toast(t('pw.toastShort')); return; }
+  if (nw !== nw2) { toast(t('pw.toastMatch')); return; }
   const btn = $id('btn-changepass');
   btn.disabled = true;
-  btn.textContent = '⏳ Đang xử lý...';
+  btn.textContent = t('pw.processing');
   try {
     const cred = firebase.auth.EmailAuthProvider.credential(state.user.email, cur);
     await firebase.auth().currentUser.reauthenticateWithCredential(cred);
@@ -457,17 +463,17 @@ async function changePassword() {
       all[state.user.email].pwd = obfuscate(nw);
       localStorage.setItem(BIO_KEY, JSON.stringify(all));
     }
-    toast('✅ Đã đổi mật khẩu thành công');
+    toast(t('pw.toastOk'));
   } catch (err) {
     const code = (err && err.code) || '';
-    if (code.indexOf('wrong-password') > -1 || code.indexOf('invalid-credential') > -1) toast('❌ Mật khẩu hiện tại không đúng');
-    else if (code.indexOf('weak-password') > -1) toast('❌ Mật khẩu mới quá yếu (tối thiểu 6 ký tự)');
-    else if (code.indexOf('requires-recent-login') > -1) toast('❌ Phiên đăng nhập đã cũ — hãy đăng xuất rồi đăng nhập lại');
-    else if (code.indexOf('too-many-requests') > -1) toast('❌ Thử quá nhiều lần, đợi ít phút rồi thử lại');
-    else toast('❌ Lỗi: ' + (err.message || 'không rõ'));
+    if (code.indexOf('wrong-password') > -1 || code.indexOf('invalid-credential') > -1) toast(t('pw.toastWrongCur'));
+    else if (code.indexOf('weak-password') > -1) toast(t('pw.toastWeak'));
+    else if (code.indexOf('requires-recent-login') > -1) toast(t('pw.toastOldSession'));
+    else if (code.indexOf('too-many-requests') > -1) toast(t('pw.toastTooMany'));
+    else toast(t('pw.toastErr', { msg: err.message || t('bio.err.unknown') }));
   } finally {
     btn.disabled = false;
-    btn.textContent = '🔑 Đổi mật khẩu';
+    btn.textContent = t('pw.btn');
   }
 }
 
@@ -494,19 +500,18 @@ function renderAll() {
 function renderHero() {
   const s = computeStats();
   $id('hero-total').textContent = fmtVND(s.total);
-  $id('hero-week').textContent =
-    `🔁 Tuần ${s.weekInCycle} của chu kỳ ${s.cycleWeeks} tuần · Bắt đầu từ ${fmtDateVN(state.settings.startDate)}`;
+  $id('hero-week').textContent = t('hero.week', { w: s.weekInCycle, c: s.cycleWeeks, d: fmtDateVN(state.settings.startDate) });
 }
 
 function renderStatCards() {
   const s = computeStats();
   const cards = [
-    { icon: '💰', value: fmtVND(s.total), label: 'Tổng tiền tiết kiệm', cls: '' },
-    { icon: '🧾', value: s.totalQty + ' tờ', label: 'Số tờ đang có', cls: 'gold' },
-    { icon: '📆', value: s.activeDays + ' ngày', label: 'Số ngày đã tiết kiệm', cls: '' },
-    { icon: '📊', value: fmtVND(s.avgWeek), label: `TB mỗi tuần (${s.weeksElapsed} tuần)`, cls: 'gold' },
-    { icon: '📈', value: fmtVND(s.avgMonth), label: `TB mỗi tháng (${s.monthsElapsed} tháng)`, cls: '' },
-    { icon: '🗓️', value: fmtVND(s.avgYear), label: `TB mỗi năm (${s.yearsElapsed} năm)`, cls: 'gold' }
+    { icon: '💰', value: fmtVND(s.total), label: t('st.total'), cls: '' },
+    { icon: '🧾', value: t('st.notesVal', { n: s.totalQty }), label: t('st.notes'), cls: 'gold' },
+    { icon: '📆', value: t('st.daysVal', { n: s.activeDays }), label: t('st.days'), cls: '' },
+    { icon: '📊', value: fmtVND(s.avgWeek), label: t('st.avgWeek', { n: s.weeksElapsed }), cls: 'gold' },
+    { icon: '📈', value: fmtVND(s.avgMonth), label: t('st.avgMonth', { n: s.monthsElapsed }), cls: '' },
+    { icon: '🗓️', value: fmtVND(s.avgYear), label: t('st.avgYear', { n: s.yearsElapsed }), cls: 'gold' }
   ];
   $id('stat-cards').innerHTML = cards.map((c) => `
     <div class="stat-card ${c.cls}">
@@ -521,9 +526,9 @@ function renderTrends() {
   const el = $id('trend-cards');
   if (!el) return;
   const defs = [
-    { type: 'week', icon: '📅', label: 'Tuần này', prevLabel: 'tuần trước' },
-    { type: 'month', icon: '🗓️', label: 'Tháng này', prevLabel: 'tháng trước' },
-    { type: 'year', icon: '📈', label: 'Năm nay', prevLabel: 'năm trước' }
+    { type: 'week', icon: '📅', label: t('card.week'), prevLabel: t('trend.prevWeek') },
+    { type: 'month', icon: '🗓️', label: t('card.month'), prevLabel: t('trend.prevMonth') },
+    { type: 'year', icon: '📈', label: t('card.year'), prevLabel: t('trend.prevYear') }
   ];
   el.innerHTML = defs.map((d) => {
     const periods = lastNPeriods(d.type, 2);
@@ -532,7 +537,7 @@ function renderTrends() {
     const delta = cur.net - prev.net;
     let arrow = '⏱️';
     let cls = 'trend-flat';
-    let txt = 'Ngang bằng ' + d.prevLabel;
+    let txt = t('trend.flat', { p: d.prevLabel });
     if (delta > 0) {
       arrow = '▲';
       cls = 'trend-up';
@@ -546,7 +551,7 @@ function renderTrends() {
       <div class="trend-head">${d.icon} ${d.label}</div>
       <div class="trend-net ${cur.net >= 0 ? 'tx-plus' : 'tx-minus'}">${fmtVND(cur.net)}</div>
       <div class="trend-delta">${arrow} ${escHtml(txt)}</div>
-      <div class="trend-meta">${cur.count} giao dịch · Nạp ${fmtCompact(cur.nap)} · Rút ${fmtCompact(cur.rut)}</div>
+      <div class="trend-meta">${escHtml(t('trend.meta', { c: cur.count, nap: fmtCompact(cur.nap), rut: fmtCompact(cur.rut) }))}</div>
     </div>`;
   }).join('');
 }
@@ -560,7 +565,7 @@ function renderTodayList() {
   const list = state.transactions.filter((t) => t.date === today);
   const el = $id('today-list');
   if (!list.length) {
-    el.innerHTML = '<div class="empty-note">Hôm nay chưa có giao dịch nào. Bấm nút bên trên để bắt đầu! 💪</div>';
+    el.innerHTML = '<div class="empty-note">' + escHtml(t('today.empty')) + '</div>';
     return;
   }
   el.innerHTML = list.map((t) => {
@@ -595,33 +600,33 @@ function renderDetailTable() {
   const list = getFilteredTransactions();
   const body = $id('detail-body');
   if (!list.length) {
-    body.innerHTML = '<tr><td colspan="8" class="empty-note">Không có giao dịch nào khớp bộ lọc.</td></tr>';
+    body.innerHTML = '<tr><td colspan="8" class="empty-note">' + escHtml(t('detail.empty')) + '</td></tr>';
     $id('detail-summary').innerHTML = '';
     return;
   }
   let nap = 0, rut = 0;
-  body.innerHTML = list.map((t) => {
-    if (t.type === 'nap') nap += t.amount; else rut += t.amount;
-    const cat = t.type === 'nap' ? t.source : t.purpose;
+  body.innerHTML = list.map((tx) => {
+    if (tx.type === 'nap') nap += tx.amount; else rut += tx.amount;
+    const cat = tx.type === 'nap' ? tx.source : tx.purpose;
     return `<tr>
-      <td>${fmtDateVN(t.date)}</td>
-      <td><span class="tag ${t.type === 'nap' ? 'tag-nap' : 'tag-rut'}">${t.type === 'nap' ? 'Nạp' : 'Rút'}</span></td>
-      <td class="num">${fmtDenom(t.denom)}</td>
-      <td class="num">${t.qty}</td>
-      <td class="num ${t.type === 'nap' ? 'tx-plus' : 'tx-minus'}"><b>${fmtVND(t.amount)}</b></td>
+      <td>${fmtDateVN(tx.date)}</td>
+      <td><span class="tag ${tx.type === 'nap' ? 'tag-nap' : 'tag-rut'}">${escHtml(t(tx.type === 'nap' ? 'tag.nap' : 'tag.rut'))}</span></td>
+      <td class="num">${fmtDenom(tx.denom)}</td>
+      <td class="num">${tx.qty}</td>
+      <td class="num ${tx.type === 'nap' ? 'tx-plus' : 'tx-minus'}"><b>${fmtVND(tx.amount)}</b></td>
       <td>${escHtml(cat || '')}</td>
-      <td>${escHtml(t.note || '')}</td>
+      <td>${escHtml(tx.note || '')}</td>
       <td class="no-print">
-        <button class="btn-sm" data-edit="${t.id}">✏️ Sửa</button>
-        <button class="btn-sm del" data-del="${t.id}">🗑️</button>
+        <button class="btn-sm" data-edit="${tx.id}">${escHtml(t('btn.edit'))}</button>
+        <button class="btn-sm del" data-del="${tx.id}">🗑️</button>
       </td>
     </tr>`;
   }).join('');
   $id('detail-summary').innerHTML =
-    `<span>Nạp: <span class="tx-plus">${fmtVND(nap)}</span></span>
-     <span>Rút: <span class="tx-minus">${fmtVND(rut)}</span></span>
-     <span>Ròng: ${fmtVND(nap - rut)}</span>
-     <span>${list.length} giao dịch</span>`;
+    `<span>${escHtml(t('sum.nap'))} <span class="tx-plus">${fmtVND(nap)}</span></span>
+     <span>${escHtml(t('sum.rut'))} <span class="tx-minus">${fmtVND(rut)}</span></span>
+     <span>${escHtml(t('sum.net'))} ${fmtVND(nap - rut)}</span>
+     <span>${escHtml(t('sum.count', { n: list.length }))}</span>`;
 }
 
 /* ================= TABS ================= */
@@ -659,8 +664,8 @@ function openTxModal(type, editId) {
   state.editId = editId || null;
   const editing = editId ? state.transactions.find((t) => t.id === editId) : null;
   $id('modal-tx-title').textContent = editing
-    ? (type === 'nap' ? '✏️ Sửa giao dịch Nạp tiền' : '✏️ Sửa giao dịch Rút tiền')
-    : (type === 'nap' ? '💰 NẠP TIỀN — Bỏ tiền vào heo đất' : '💸 RÚT TIỀN — Rút tiền từ heo đất');
+    ? (type === 'nap' ? t('tx.titleNapEdit') : t('tx.titleRutEdit'))
+    : (type === 'nap' ? t('tx.titleNapNew') : t('tx.titleRutNew'));
   const denom = editing ? editing.denom : DENOMS[0];
   setCombo('tx-denom', String(denom), fmtDenom(denom));
   setDateField($id('tx-date'), editing ? editing.date : todayStr());
@@ -681,15 +686,15 @@ function closeTxModal() {
 
 function updateTxAmount() {
   const amount = (parseInt($id('tx-denom').dataset.value, 10) || 0) * (parseInt($id('tx-qty').value, 10) || 0);
-  $id('tx-amount').textContent = 'Thành tiền: ' + fmtVND(amount);
+  $id('tx-amount').textContent = t('tx.amountPrefix') + fmtVND(amount);
 }
 
 async function submitTxForm(e) {
   e.preventDefault();
   const qty = parseInt($id('tx-qty').value, 10);
-  if (!qty || qty < 1) { toast('⚠️ Số lượng phải lớn hơn 0'); return; }
+  if (!qty || qty < 1) { toast(t('warn.qty')); return; }
   const denom = parseInt($id('tx-denom').dataset.value, 10) || 0;
-  if (!denom) { toast('⚠️ Hãy chọn mệnh giá'); return; }
+  if (!denom) { toast(t('warn.denom')); return; }
   const data = {
     type: state.txMode,
     date: $id('tx-date').dataset.iso || todayStr(),
@@ -699,24 +704,53 @@ async function submitTxForm(e) {
     note: $id('tx-note').value.trim(),
     createdAt: new Date().toISOString()
   };
-  if (state.txMode === 'nap') data.source = ($id('tx-source').dataset.value || '').trim() || 'Khác';
-  else data.purpose = ($id('tx-purpose').dataset.value || '').trim() || 'Khác';
+  if (state.txMode === 'nap') data.source = ($id('tx-source').dataset.value || '').trim() || t('catOther');
+  else data.purpose = ($id('tx-purpose').dataset.value || '').trim() || t('catOther');
   try {
     if (state.editId) {
       await store.updateTransaction(state.editId, data);
-      toast('✅ Đã cập nhật giao dịch');
+      toast(t('toast.updated'));
     } else {
       await addTransaction(data);
-      toast(state.txMode === 'nap' ? '💰 Đã nạp ' + fmtVND(data.amount) : '💸 Đã ghi nhận rút ' + fmtVND(data.amount));
+      toast(state.txMode === 'nap' ? t('toast.deposited', { amount: fmtVND(data.amount) }) : t('toast.withdrawn', { amount: fmtVND(data.amount) }));
     }
     if (!isFirebase) handleData(MockStore.init ? await MockStore.init() : null);
     closeTxModal();
   } catch (err) {
-    toast('❌ Lỗi: ' + err.message);
+    toast(t('toast.error', { msg: err.message }));
   }
 }
 
 /* ================= SETTINGS ================= */
+
+function syncSettingsUI() {
+  const s = state.settings;
+  const segSet = (id, v) => {
+    const seg = $id(id);
+    if (!seg) return;
+    seg.querySelectorAll('button[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === v));
+  };
+  segSet('seg-theme', document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+  segSet('seg-style', s.uiStyle || 'classic');
+  segSet('seg-font', String(s.fontScale || 1));
+  segSet('seg-lang', currentLang());
+}
+
+function fillAppInfo() {
+  const el = $id('app-info');
+  if (!el) return;
+  const rows = [
+    ['info.name', '💰 ' + t('brand.title')],
+    ['info.version', APP_VERSION],
+    ['info.updated', APP_UPDATED],
+    ['info.account', (state.user && state.user.email) || '—'],
+    ['info.db', isFirebase ? t('info.dbFb') : t('info.dbLocal')]
+  ];
+  el.innerHTML = rows.map((r) =>
+    '<div class="appinfo-row"><span>' + escHtml(t(r[0])) + '</span><b>' + escHtml(String(r[1])) + '</b></div>'
+  ).join('')
+  + '<div class="appinfo-row"><span>' + escHtml(t('info.guide')) + '</span><a href="huong-dan.html" target="_blank" rel="noopener">📖</a></div>';
+}
 
 function openSettings() {
   const s = state.settings;
@@ -725,6 +759,8 @@ function openSettings() {
   $id('st-cycle').value = s.cycleWeeks;
   $id('st-sources').value = (s.sources || []).join('\n');
   $id('st-purposes').value = (s.purposes || []).join('\n');
+  syncSettingsUI();
+  fillAppInfo();
   const securityVisible = isFirebase;
   $id('st-security-divider').classList.toggle('hidden', !securityVisible);
   $id('st-curpass').parentElement.classList.toggle('hidden', !securityVisible);
@@ -749,6 +785,9 @@ async function submitSettings(e) {
     startDate: $id('st-start').dataset.iso || SEED_DATE,
     cycleWeeks: parseInt($id('st-cycle').value, 10) || 9,
     theme: state.settings.theme || 'light',
+    lang: state.settings.lang || 'vi',
+    fontScale: state.settings.fontScale || 1,
+    uiStyle: state.settings.uiStyle || 'classic',
     sources: lines($id('st-sources').value),
     purposes: lines($id('st-purposes').value)
   };
@@ -756,9 +795,9 @@ async function submitSettings(e) {
     await store.saveSettings(settings);
     if (!isFirebase) handleData(await MockStore.init());
     $id('modal-settings').classList.add('hidden');
-    toast('✅ Đã lưu cài đặt');
+    toast(t('toast.saved'));
   } catch (err) {
-    toast('❌ Lỗi: ' + err.message);
+    toast(t('toast.error', { msg: err.message }));
   }
 }
 
@@ -810,7 +849,7 @@ async function checkApprovalThenEnter() {
       return;
     }
     state.accessGranted = true;
-    if (isFirebase) toast('👋 Xin chào, ' + (state.user.email || ''));
+    if (isFirebase) toast(t('toast.welcome', { email: state.user.email || '' }));
     renderAll();
   } catch (e) {
     state.accessGranted = true;
@@ -821,10 +860,8 @@ async function checkApprovalThenEnter() {
 function showPendingScreen(kind) {
   $id('app').classList.add('hidden');
   $id('pending-icon').textContent = kind === 'denied' ? '⛔' : '⏳';
-  $id('pending-title').textContent = kind === 'denied' ? 'Yêu cầu bị từ chối' : 'Tài khoản đang chờ duyệt';
-  $id('pending-msg').textContent = kind === 'denied'
-    ? 'Chủ app đã từ chối yêu cầu đăng ký của tài khoản này. Liên hệ chủ app nếu cần thiết lập lại.'
-    : 'Yêu cầu đăng ký của bạn đã được gửi tới chủ app. Sau khi được duyệt, bấm "Kiểm tra lại" hoặc đăng nhập lại.';
+  $id('pending-title').textContent = kind === 'denied' ? t('pending.titleDenied') : t('pending.titleWait');
+  $id('pending-msg').textContent = kind === 'denied' ? t('pending.msgDenied') : t('pending.msgWait');
   $id('pending-email').textContent = '🔐 ' + (state.user.email || '');
   $id('pending-screen').classList.remove('hidden');
 }
@@ -844,11 +881,11 @@ function showLoginView() {
 
 function signupErrorText(err) {
   const code = (err && err.code) || '';
-  if (code.indexOf('email-already-in-use') > -1) return 'Email này đã được đăng ký. Hãy đăng nhập hoặc dùng email khác.';
-  if (code.indexOf('invalid-email') > -1) return 'Email không hợp lệ.';
-  if (code.indexOf('weak-password') > -1) return 'Mật khẩu quá yếu (tối thiểu 6 ký tự).';
-  if (code.indexOf('network') > -1) return 'Lỗi kết nối mạng.';
-  return 'Không đăng ký được: ' + (err && err.message ? err.message : 'lỗi không rõ');
+  if (code.indexOf('email-already-in-use') > -1) return t('err.dupEmail');
+  if (code.indexOf('invalid-email') > -1) return t('err.invalidEmail');
+  if (code.indexOf('weak-password') > -1) return t('err.weakPass');
+  if (code.indexOf('network') > -1) return t('err.network');
+  return t('err.signupGeneric', { msg: err && err.message ? err.message : t('bio.err.unknown') });
 }
 
 async function submitSignup(e) {
@@ -859,18 +896,18 @@ async function submitSignup(e) {
   const email = $id('signup-email').value.trim();
   const p1 = $id('signup-pass').value;
   const p2 = $id('signup-pass2').value;
-  if (!name) { errEl.textContent = '⚠️ Hãy nhập họ tên của bạn'; errEl.classList.remove('hidden'); return; }
-  if (p1 !== p2) { errEl.textContent = '⚠️ Mật khẩu nhập lại không khớp'; errEl.classList.remove('hidden'); return; }
-  if (p1.length < 6) { errEl.textContent = '⚠️ Mật khẩu tối thiểu 6 ký tự'; errEl.classList.remove('hidden'); return; }
+  if (!name) { errEl.textContent = t('signup.errName'); errEl.classList.remove('hidden'); return; }
+  if (p1 !== p2) { errEl.textContent = t('signup.errMatch'); errEl.classList.remove('hidden'); return; }
+  if (p1.length < 6) { errEl.textContent = t('signup.errShort'); errEl.classList.remove('hidden'); return; }
   const btn = $id('signup-btn');
   btn.disabled = true;
-  btn.textContent = '⏳ Đang gửi...';
+  btn.textContent = t('signup.sending');
   window.__signingUp = true;
   try {
     await store.signUp(email, p1, name);
     showLoginView();
     const notice = $id('login-notice');
-    notice.textContent = '📨 Đã gửi yêu cầu đăng ký cho ' + email + '. Sau khi chủ app duyệt, đăng nhập bình thường.';
+    notice.textContent = t('signup.notice', { email: email });
     notice.classList.remove('hidden');
   } catch (err) {
     errEl.textContent = signupErrorText(err);
@@ -878,24 +915,24 @@ async function submitSignup(e) {
   } finally {
     window.__signingUp = false;
     btn.disabled = false;
-    btn.textContent = '📨 Gửi yêu cầu đăng ký';
+    btn.textContent = t('btn.signup');
   }
 }
 
 async function renderUsersTable() {
   const el = $id('users-table');
-  const head = '<thead><tr><th>Người dùng</th><th>Trạng thái</th><th>Ngày gửi</th><th>Thao tác</th></tr></thead>';
-  el.innerHTML = head + '<tbody><tr><td colspan="4" class="empty-note">Đang tải...</td></tr></tbody>';
+  const head = '<thead><tr><th>' + escHtml(t('users.th.name')) + '</th><th>' + escHtml(t('users.th.status')) + '</th><th>' + escHtml(t('users.th.date')) + '</th><th>' + escHtml(t('th.actions')) + '</th></tr></thead>';
+  el.innerHTML = head + '<tbody><tr><td colspan="4" class="empty-note">' + escHtml(t('users.loading')) + '</td></tr></tbody>';
   let all;
   try {
     all = await store.listApprovals();
   } catch (e) {
-    el.innerHTML = head + '<tbody><tr><td colspan="4" class="empty-note">❌ Không tải được danh sách</td></tr></tbody>';
+    el.innerHTML = head + '<tbody><tr><td colspan="4" class="empty-note">' + escHtml(t('users.err')) + '</td></tr></tbody>';
     return;
   }
   const rows = Object.keys(all).map((uid) => Object.assign({ uid: uid }, all[uid]));
   if (!rows.length) {
-    el.innerHTML = head + '<tbody><tr><td colspan="4" class="empty-note">Chưa có yêu cầu đăng ký nào.</td></tr></tbody>';
+    el.innerHTML = head + '<tbody><tr><td colspan="4" class="empty-note">' + escHtml(t('users.none')) + '</td></tr></tbody>';
     return;
   }
   const rank = (s) => (s === 'pending' ? 0 : s === 'denied' ? 1 : 2);
@@ -905,15 +942,15 @@ async function renderUsersTable() {
   });
   el.innerHTML = head + '<tbody>' + rows.map((r) => {
     const st = r.status === 'approved'
-      ? '<span class="tag tag-nap">Đã duyệt</span>'
+      ? '<span class="tag tag-nap">' + escHtml(t('users.approved')) + '</span>'
       : r.status === 'denied'
-        ? '<span class="tag tag-rut">Từ chối</span>'
-        : '<span class="tag tag-wait">⏳ Chờ duyệt</span>';
+        ? '<span class="tag tag-rut">' + escHtml(t('users.denied')) + '</span>'
+        : '<span class="tag tag-wait">' + escHtml(t('users.pending')) + '</span>';
     const actions = r.status === 'approved'
-      ? '<button class="btn-sm del" data-deny="' + r.uid + '">❌ Thu hồi</button>'
+      ? '<button class="btn-sm del" data-deny="' + r.uid + '">' + escHtml(t('users.revoke')) + '</button>'
       : r.status === 'denied'
-        ? '<button class="btn-sm" data-approve="' + r.uid + '">✅ Chấp nhận lại</button>'
-        : '<button class="btn-sm" data-approve="' + r.uid + '">✅ Duyệt</button> <button class="btn-sm del" data-deny="' + r.uid + '">❌ Từ chối</button>';
+        ? '<button class="btn-sm" data-approve="' + r.uid + '">' + escHtml(t('users.reapprove')) + '</button>'
+        : '<button class="btn-sm" data-approve="' + r.uid + '">' + escHtml(t('users.approve')) + '</button> <button class="btn-sm del" data-deny="' + r.uid + '">' + escHtml(t('users.deny')) + '</button>';
     const date = r.createdAt ? fmtDateVN(String(r.createdAt).slice(0, 10)) : '';
     return '<tr><td><b>' + escHtml(r.name || '') + '</b><div class="tx-meta">' + escHtml(r.email || '') + '</div></td>'
       + '<td>' + st + '</td><td>' + date + '</td><td>' + actions + '</td></tr>';
@@ -923,11 +960,11 @@ async function renderUsersTable() {
 function loginErrorText(err) {
   const code = (err && err.code) || '';
   if (code.indexOf('invalid-credential') > -1 || code.indexOf('wrong-password') > -1 || code.indexOf('user-not-found') > -1) {
-    return 'Email hoặc mật khẩu không đúng. Vui lòng thử lại.';
+    return t('err.loginWrong');
   }
-  if (code.indexOf('too-many-requests') > -1) return 'Đăng nhập sai quá nhiều lần, thử lại sau ít phút.';
-  if (code.indexOf('network') > -1) return 'Lỗi kết nối mạng.';
-  return 'Không đăng nhập được: ' + (err && err.message ? err.message : 'lỗi không rõ');
+  if (code.indexOf('too-many-requests') > -1) return t('err.tooMany');
+  if (code.indexOf('network') > -1) return t('err.network');
+  return t('err.loginGeneric', { msg: err && err.message ? err.message : t('bio.err.unknown') });
 }
 
 /* ================= INIT UI ================= */
@@ -998,7 +1035,27 @@ function bindUI() {
   $id('modal-pin').addEventListener('click', (e) => { if (e.target === $id('modal-pin')) closePinModal(null); });
 
   $id('btn-settings').addEventListener('click', openSettings);
-  $id('btn-theme').addEventListener('click', toggleTheme);
+  const bindSeg = (id, fn) => {
+    $id(id).addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-v]');
+      if (b) fn(b.dataset.v);
+    });
+  };
+  bindSeg('seg-theme', async (v) => { applyTheme(v, true); await persistSettings({ theme: v }); });
+  bindSeg('seg-style', async (v) => { applyUiStyle(v, true); await persistSettings({ uiStyle: v }); });
+  bindSeg('seg-font', async (v) => { applyFontScale(parseFloat(v), true); await persistSettings({ fontScale: parseFloat(v) }); });
+  bindSeg('seg-lang', async (v) => { applyLang(v, true); await persistSettings({ lang: v }); });
+  $id('btn-check-update').addEventListener('click', () => {
+    toast(t('toast.checkingUpdate'));
+    if (!('serviceWorker' in navigator)) { toast(t('toast.upToDate')); return; }
+    navigator.serviceWorker.getRegistration().then(async (reg) => {
+      if (reg) { try { await reg.update(); } catch (e) {} }
+      setTimeout(() => {
+        const banner = $id('update-banner');
+        if (!banner || banner.classList.contains('hidden')) toast(t('toast.upToDate'));
+      }, 3500);
+    }).catch(() => toast(t('toast.upToDate')));
+  });
   $id('btn-changepass').addEventListener('click', changePassword);
   $id('st-bio').addEventListener('change', (e) => toggleBioSetting(e.target.checked));
   $id('btn-bio-login').addEventListener('click', bioLogin);
@@ -1018,13 +1075,13 @@ function bindUI() {
   });
 
   $id('btn-seed').addEventListener('click', () => {
-    askConfirm('Nạp dữ liệu kiểm kê ngày 01/11/2026 (6.442.000 ₫ · 83 tờ) làm dữ liệu ban đầu?', async () => {
+    askConfirm(t('confirm.seed'), async () => {
       try {
         await store.seedInventory();
         if (!isFirebase) handleData(await MockStore.init());
-        toast('✅ Đã nạp dữ liệu kiểm kê ban đầu');
+        toast(t('toast.seeded'));
       } catch (err) {
-        toast('❌ Lỗi: ' + err.message);
+        toast(t('toast.error', { msg: err.message }));
       }
     });
   });
@@ -1049,14 +1106,14 @@ function bindUI() {
     }
     if (delBtn) {
       const id = delBtn.dataset.del;
-      const tx = state.transactions.find((t) => t.id === id);
-      askConfirm('Xóa giao dịch ' + (tx ? fmtVND(tx.amount) + ' ngày ' + fmtDateVN(tx.date) : '') + '?', async () => {
+      const tx = state.transactions.find((x) => x.id === id);
+      askConfirm(t('confirm.deleteTx', { amount: tx ? fmtVND(tx.amount) : '', date: tx ? fmtDateVN(tx.date) : '' }), async () => {
         try {
           await store.deleteTransaction(id);
           if (!isFirebase) handleData(await MockStore.init());
-          toast('🗑️ Đã xóa giao dịch');
+          toast(t('toast.deleted'));
         } catch (err) {
-          toast('❌ Lỗi: ' + err.message);
+          toast(t('toast.error', { msg: err.message }));
         }
       });
     }
@@ -1087,17 +1144,17 @@ function bindUI() {
     try {
       const ap = await store.getApproval(state.user.uid);
       if (ap && ap.status === 'approved') {
-        toast('✅ Tài khoản đã được duyệt — chào mừng!');
+        toast(t('toast.recheckOk'));
         $id('pending-screen').classList.add('hidden');
         state.accessGranted = true;
         renderAll();
       } else if (ap && ap.status === 'denied') {
         showPendingScreen('denied');
       } else {
-        toast('⏳ Vẫn đang chờ duyệt...');
+        toast(t('toast.recheckWait'));
       }
     } catch (e) {
-      toast('❌ Kiểm tra lại không thành công');
+      toast(t('toast.recheckErr'));
     }
   });
   $id('btn-pending-logout').addEventListener('click', async () => {
@@ -1117,16 +1174,16 @@ function bindUI() {
     try {
       if (ap) {
         await store.setApprovalStatus(ap.dataset.approve, 'approved');
-        toast('✅ Đã duyệt người dùng');
+        toast(t('toast.userApproved'));
         renderUsersTable();
       }
       if (dn) {
         await store.setApprovalStatus(dn.dataset.deny, 'denied');
-        toast('⛔ Đã từ chối người dùng');
+        toast(t('toast.userDenied'));
         renderUsersTable();
       }
     } catch (err) {
-      toast('❌ Lỗi: ' + err.message);
+      toast(t('toast.error', { msg: err.message }));
     }
   });
 
@@ -1137,7 +1194,7 @@ function bindUI() {
     $id('login-notice').classList.add('hidden');
     const btn = $id('login-btn');
     btn.disabled = true;
-    btn.textContent = 'Đang đăng nhập...';
+    btn.textContent = t('login.loading');
     window.__freshLogin = true;
     try {
       await store.signIn($id('login-email').value.trim(), $id('login-pass').value);
@@ -1148,20 +1205,20 @@ function bindUI() {
       errEl.classList.remove('hidden');
     } finally {
       btn.disabled = false;
-      btn.textContent = 'Đăng nhập';
+      btn.textContent = t('btn.login');
     }
   });
 
   $id('btn-logout').addEventListener('click', async () => {
     if (!isFirebase) {
-      toast('🔒 Chế độ demo — chưa kết nối Firebase');
+      toast(t('toast.demo'));
       return;
     }
     try {
       await store.signOut();
-      toast('👋 Đã đăng xuất');
+      toast(t('toast.loggedOut'));
     } catch (err) {
-      toast('❌ Lỗi: ' + err.message);
+      toast(t('toast.error', { msg: err.message }));
     }
   });
 }
@@ -1170,6 +1227,7 @@ function bindUI() {
 
 function initApp() {
   initTheme();
+  initUiPrefs();
   bindUI();
   if (!isFirebase) {
     store = MockStore;

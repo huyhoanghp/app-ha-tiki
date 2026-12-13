@@ -17,15 +17,15 @@ function reportPeriodCards() {
   const thisMonth = sumPeriod('month', todayStr().slice(0, 7));
   const thisYear = sumPeriod('year', todayStr().slice(0, 4));
   const items = [
-    { icon: '📅', title: 'Tuần này', data: thisWeek, cls: '' },
-    { icon: '🗓️', title: 'Tháng này', data: thisMonth, cls: 'gold' },
-    { icon: '📈', title: 'Năm nay', data: thisYear, cls: 'red' }
+    { icon: '📅', title: t('card.week'), data: thisWeek, cls: '' },
+    { icon: '🗓️', title: t('card.month'), data: thisMonth, cls: 'gold' },
+    { icon: '📈', title: t('card.year'), data: thisYear, cls: 'red' }
   ];
   return items.map((it) => `
     <div class="stat-card ${it.cls}">
-      <div class="stat-icon">${it.icon} <b>${it.title}</b></div>
+      <div class="stat-icon">${it.icon} <b>${escHtml(it.title)}</b></div>
       <div class="stat-value">${fmtVND(it.data.net)}</div>
-      <div class="stat-label">Nạp ${fmtCompact(it.data.nap)} · Rút ${fmtCompact(it.data.rut)} · ${it.data.count} GD</div>
+      <div class="stat-label">${escHtml(t('rep.cardMeta', { nap: fmtCompact(it.data.nap), rut: fmtCompact(it.data.rut), count: it.data.count }))}</div>
     </div>
   `).join('');
 }
@@ -33,9 +33,11 @@ function reportPeriodCards() {
 function reportTable(type) {
   const map = groupBy(type);
   const keys = sortedKeys(map, true);
-  let html = '<thead><tr><th>Kỳ</th><th class="num">Số GD</th><th class="num">Nạp</th><th class="num">Rút</th><th class="num">Ròng</th></tr></thead><tbody>';
+  let html = '<thead><tr><th>' + escHtml(t('th.period')) + '</th><th class="num">' + escHtml(t('th.count')) + '</th>'
+    + '<th class="num">' + escHtml(t('th.deposit')) + '</th><th class="num">' + escHtml(t('th.withdraw')) + '</th>'
+    + '<th class="num">' + escHtml(t('th.net')) + '</th></tr></thead><tbody>';
   if (!keys.length) {
-    html += '<tr><td colspan="5" class="empty-note">Chưa có dữ liệu</td></tr>';
+    html += '<tr><td colspan="5" class="empty-note">' + escHtml(t('rep.noData')) + '</td></tr>';
   }
   let tNap = 0, tRut = 0, tCount = 0;
   for (const k of keys) {
@@ -49,7 +51,7 @@ function reportTable(type) {
       <td class="num ${net >= 0 ? 'tx-plus' : 'tx-minus'}"><b>${fmtVND(net)}</b></td></tr>`;
   }
   html += `</tbody><tfoot><tr>
-    <th>Tổng</th><th class="num">${tCount}</th>
+    <th>${escHtml(t('th.total'))}</th><th class="num">${tCount}</th>
     <th class="num">${fmtVND(tNap)}</th><th class="num">${fmtVND(tRut)}</th>
     <th class="num">${fmtVND(tNap - tRut)}</th></tr></tfoot>`;
   return html;
@@ -66,62 +68,62 @@ function renderReport() {
 function fillPrintMeta() {
   const s = computeStats();
   const now = new Date();
-  const gen = now.toLocaleDateString('vi-VN') + ' ' + now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+  const gen = now.toLocaleDateString(numLocale()) + ' ' + now.toLocaleTimeString(numLocale(), { hour: '2-digit', minute: '2-digit' });
   $id('print-meta').innerHTML =
-    '<div>Chủ sở hữu: <b>' + escHtml(state.settings.owner) + '</b></div>' +
-    '<div>Ngày xuất: ' + gen + '</div>' +
-    '<div>Tổng tiền tiết kiệm: <b>' + fmtVND(s.total) + '</b> (' + s.totalQty + ' tờ)</div>';
+    '<div>' + escHtml(t('rep.owner')) + '<b>' + escHtml(state.settings.owner) + '</b></div>' +
+    '<div>' + escHtml(t('rep.genDate')) + gen + '</div>' +
+    '<div>' + escHtml(t('rep.total', { total: fmtVND(s.total), n: s.totalQty })) + '</div>';
 }
 
 function buildReportText() {
   const s = computeStats();
   const now = new Date();
-  const gen = now.toLocaleDateString('vi-VN') + ' ' + now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+  const gen = now.toLocaleDateString(numLocale()) + ' ' + now.toLocaleTimeString(numLocale(), { hour: '2-digit', minute: '2-digit' });
   const thisWeek = sumPeriod('week', dateToStr(weekStartOf(todayStr())));
   const thisMonth = sumPeriod('month', todayStr().slice(0, 7));
-  const recent = state.transactions.slice(0, 5).map((t) => {
-    const sign = t.type === 'nap' ? '+' : '-';
-    const cat = t.type === 'nap' ? t.source : t.purpose;
-    return `[${fmtDateVN(t.date)}] ${sign}${fmtVND(t.amount)} (${fmtDenom(t.denom)} x${t.qty}) - ${cat || ''}`;
+  const recent = state.transactions.slice(0, 5).map((tx) => {
+    const sign = tx.type === 'nap' ? '+' : '-';
+    const cat = tx.type === 'nap' ? tx.source : tx.purpose;
+    return `[${fmtDateVN(tx.date)}] ${sign}${fmtVND(tx.amount)} (${fmtDenom(tx.denom)} x${tx.qty}) - ${cat || ''}`;
   });
   return [
-    '📊 BÁO CÁO TIẾT KIỆM',
-    'Chủ sở hữu: ' + state.settings.owner,
-    'Ngày báo cáo: ' + gen,
+    t('rep.title'),
+    t('rep.owner') + state.settings.owner,
+    t('rep.genDate') + gen,
     '------------------------------',
-    '💰 Tổng tiền: ' + fmtVND(s.total) + ' (' + s.totalQty + ' tờ)',
-    '📆 Số ngày đã tiết kiệm: ' + s.activeDays + ' ngày',
-    '📈 TB mỗi tuần: ' + fmtVND(s.avgWeek),
-    '📈 TB mỗi tháng: ' + fmtVND(s.avgMonth),
-    '📈 TB mỗi năm: ' + fmtVND(s.avgYear),
-    '🔁 Tuần hiện tại: ' + s.weekInCycle + ' / chu kỳ ' + s.cycleWeeks + ' tuần',
+    t('rep.total', { total: fmtVND(s.total), n: s.totalQty }),
+    t('rep.days', { n: s.activeDays }),
+    t('rep.avgW', { v: fmtVND(s.avgWeek) }),
+    t('rep.avgM', { v: fmtVND(s.avgMonth) }),
+    t('rep.avgY', { v: fmtVND(s.avgYear) }),
+    t('rep.curWeek', { w: s.weekInCycle, c: s.cycleWeeks }),
     '------------------------------',
-    'Tuần này: Nạp ' + fmtVND(thisWeek.nap) + ' | Rút ' + fmtVND(thisWeek.rut) + ' | Ròng ' + fmtVND(thisWeek.net),
-    'Tháng này: Nạp ' + fmtVND(thisMonth.nap) + ' | Rút ' + fmtVND(thisMonth.rut) + ' | Ròng ' + fmtVND(thisMonth.net),
+    t('rep.thisWeekRow', { nap: fmtVND(thisWeek.nap), rut: fmtVND(thisWeek.rut), net: fmtVND(thisWeek.net) }),
+    t('rep.thisMonthRow', { nap: fmtVND(thisMonth.nap), rut: fmtVND(thisMonth.rut), net: fmtVND(thisMonth.net) }),
     '------------------------------',
-    'Giao dịch gần nhất:',
+    t('rep.recent'),
     ...recent,
     '------------------------------',
-    'Gửi từ App Tiết Kiệm 💚'
+    t('rep.sentFrom')
   ].join('\n');
 }
 
 function sendEmailReport() {
   const to = (state.user && state.user.email) || ALLOWED_EMAIL;
-  const subject = '📊 Báo cáo tiết kiệm - ' + state.settings.owner;
+  const subject = t('rep.subject', { owner: state.settings.owner });
   const body = buildReportText();
   const url = 'mailto:' + encodeURIComponent(to)
     + '?subject=' + encodeURIComponent(subject)
     + '&body=' + encodeURIComponent(body);
   window.location.href = url;
-  toast('📧 Đang mở trình soạn thảo email...');
+  toast(t('toast.emailOpening'));
 }
 
 async function copyReport() {
   const text = buildReportText();
   try {
     await navigator.clipboard.writeText(text);
-    toast('📋 Đã sao chép báo cáo vào clipboard');
+    toast(t('toast.copied'));
   } catch (e) {
     const ta = document.createElement('textarea');
     ta.value = text;
@@ -129,22 +131,22 @@ async function copyReport() {
     ta.select();
     document.execCommand('copy');
     document.body.removeChild(ta);
-    toast('📋 Đã sao chép báo cáo');
+    toast(t('toast.copied2'));
   }
 }
 
 function exportCSV() {
-  const rows = [['Ngày', 'Loại', 'Mệnh giá', 'Số lượng', 'Thành tiền', 'Nguồn/Mục đích', 'Ghi chú']];
+  const rows = [[t('th.date'), t('th.type'), t('th.denom'), t('th.qty'), t('th.amount'), t('th.source'), t('th.note')]];
   const sorted = state.transactions.slice().sort((a, b) => (a.date || '').localeCompare(b.date || ''));
-  for (const t of sorted) {
+  for (const tx of sorted) {
     rows.push([
-      t.date,
-      t.type === 'nap' ? 'Nạp' : 'Rút',
-      t.denom,
-      t.qty,
-      t.amount,
-      t.type === 'nap' ? (t.source || '') : (t.purpose || ''),
-      t.note || ''
+      tx.date,
+      tx.type === 'nap' ? t('tag.nap') : t('tag.rut'),
+      tx.denom,
+      tx.qty,
+      tx.amount,
+      tx.type === 'nap' ? (tx.source || '') : (tx.purpose || ''),
+      tx.note || ''
     ]);
   }
   const csv = '\uFEFF' + rows.map((r) => r.map((c) => '"' + String(c).replace(/"/g, '""') + '"').join(';')).join('\r\n');
@@ -156,7 +158,7 @@ function exportCSV() {
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(a.href);
-  toast('⬇️ Đã xuất file CSV');
+  toast(t('toast.csv'));
 }
 
 /* ================= XLSX ================= */
@@ -172,7 +174,7 @@ function loadExcelJS() {
     s.onload = () => resolve();
     s.onerror = () => {
       exceljsLoading = null;
-      reject(new Error('Không tải được thư viện ExcelJS — kiểm tra kết nối mạng'));
+      reject(new Error(t('xlsx.errLib')));
     };
     document.head.appendChild(s);
   });
@@ -207,7 +209,7 @@ function xlsxSection(ws, row, title, periods) {
   t.value = title;
   t.font = { bold: true, size: 12, color: { argb: 'FF15803D' } };
   row++;
-  const header = ['Kỳ', 'Số GD', 'Nạp', 'Rút', 'Ròng'];
+  const header = [t('th.period'), t('th.count'), t('th.deposit'), t('th.withdraw'), t('th.net')];
   header.forEach((h, i) => {
     const c = ws.getCell(row, i + 1);
     c.value = h;
@@ -232,7 +234,7 @@ function xlsxSection(ws, row, title, periods) {
     });
     row++;
   });
-  const tot = ['Tổng', tC, tN, tR, tN - tR];
+  const tot = [t('th.total'), tC, tN, tR, tN - tR];
   tot.forEach((v, i) => {
     const c = ws.getCell(row, i + 1);
     c.value = v;
@@ -265,7 +267,7 @@ async function exportXLSX() {
   if (!$id('tab-baocao').classList.contains('active')) switchTab('baocao');
   const btn = $id('btn-xlsx');
   btn.disabled = true;
-  btn.textContent = '⏳ Đang tạo file...';
+  btn.textContent = t('xlsx.loading');
   try {
     await loadExcelJS();
     await new Promise((r) => setTimeout(r, 400));
@@ -278,45 +280,47 @@ async function exportXLSX() {
     ws.columns = [{ width: 16 }, { width: 10 }, { width: 17 }, { width: 17 }, { width: 17 }];
     const s = computeStats();
     const now = new Date();
-    const gen = now.toLocaleDateString('vi-VN') + ' ' + now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+    const gen = now.toLocaleDateString(numLocale()) + ' ' + now.toLocaleTimeString(numLocale(), { hour: '2-digit', minute: '2-digit' });
 
     ws.mergeCells('A1:E1');
     const title = ws.getCell('A1');
-    title.value = '📊 BÁO CÁO TIẾT KIỆM';
+    title.value = t('rep.title');
     title.font = { bold: true, size: 18, color: { argb: 'FFFFFFFF' } };
     title.alignment = { horizontal: 'center', vertical: 'middle' };
     title.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF15803D' } };
     ws.getRow(1).height = 34;
 
     ws.mergeCells('A2:E2');
-    ws.getCell('A2').value = 'Chủ sở hữu: ' + state.settings.owner;
+    ws.getCell('A2').value = t('xlsx.owner') + state.settings.owner;
     ws.mergeCells('A3:E3');
-    ws.getCell('A3').value = 'Ngày xuất báo cáo: ' + gen;
+    ws.getCell('A3').value = t('xlsx.gen') + gen;
     ws.mergeCells('A4:E4');
     const totCell = ws.getCell('A4');
-    totCell.value = '💰 Tổng tiền tiết kiệm: ' + fmtVND(s.total) + '  (' + s.totalQty + ' tờ)';
+    totCell.value = t('xlsx.total', { total: fmtVND(s.total), n: s.totalQty });
     totCell.font = { bold: true, size: 13, color: { argb: 'FF166534' } };
 
     let row = 6;
     ws.mergeCells('A' + row + ':E' + row);
     const trendTitle = ws.getCell('A' + row);
-    trendTitle.value = '📈 XU HƯỚNG GẦN ĐÂY';
+    trendTitle.value = t('xlsx.trend');
     trendTitle.font = { bold: true, size: 12 };
     trendTitle.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFDCFCE7' } };
     row++;
     const trend = [];
+    const curKeys = { week: 'card.week', month: 'card.month', year: 'card.year' };
+    const prevKeys = { week: 'rep.prevWeek', month: 'rep.prevMonth', year: 'rep.prevYear' };
     for (const type of ['week', 'month', 'year']) {
       const ps = xlsxPeriods(type, 2);
-      trend.push(Object.assign({}, ps[1], { label: (type === 'week' ? 'Tuần này' : type === 'month' ? 'Tháng này' : 'Năm nay') + ' (' + ps[1].label + ')' }));
-      trend.push(Object.assign({}, ps[0], { label: (type === 'week' ? 'Tuần trước' : type === 'month' ? 'Tháng trước' : 'Năm trước') + ' (' + ps[0].label + ')' }));
+      trend.push(Object.assign({}, ps[1], { label: t(curKeys[type]) + ' (' + ps[1].label + ')' }));
+      trend.push(Object.assign({}, ps[0], { label: t(prevKeys[type]) + ' (' + ps[0].label + ')' }));
     }
     row = xlsxSection(ws, row, '', trend);
 
-    row = xlsxSection(ws, row, '📅 THEO TUẦN (12 tuần gần nhất)', xlsxPeriods('week', 12));
+    row = xlsxSection(ws, row, t('xlsx.byWeek'), xlsxPeriods('week', 12));
     row = xlsxAddChart(wb, ws, row, chartWeekR);
-    row = xlsxSection(ws, row, '🗓️ THEO THÁNG (12 tháng gần nhất)', xlsxPeriods('month', 12));
+    row = xlsxSection(ws, row, t('xlsx.byMonth'), xlsxPeriods('month', 12));
     row = xlsxAddChart(wb, ws, row, chartMonthR);
-    row = xlsxSection(ws, row, '📈 THEO NĂM', xlsxPeriods('year', 6));
+    row = xlsxSection(ws, row, t('xlsx.byYear'), xlsxPeriods('year', 6));
     row = xlsxAddChart(wb, ws, row, chartYearR);
 
     const buf = await wb.xlsx.writeBuffer();
@@ -328,11 +332,11 @@ async function exportXLSX() {
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(a.href);
-    toast('📊 Đã xuất file XLSX đẹp');
+    toast(t('toast.xlsx'));
   } catch (err) {
-    toast('❌ ' + (err.message || 'Lỗi tạo file XLSX'));
+    toast('❌ ' + (err.message || t('xlsx.err')));
   } finally {
     btn.disabled = false;
-    btn.textContent = '📊 Xuất XLSX (báo cáo đẹp)';
+    btn.textContent = t('btn.xlsx');
   }
 }

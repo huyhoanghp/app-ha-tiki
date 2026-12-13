@@ -24,35 +24,35 @@
   <div class="login-card">
     <div id="login-view">
       <div class="login-logo">💰</div>
-      <h1>App Tiết Kiệm</h1>
-      <p class="login-sub">Đăng nhập để xem sổ tiết kiệm của bạn</p>
+      <h1 data-i18n="brand.title">App Tiết Kiệm</h1>
+      <p class="login-sub" data-i18n="login.sub">Đăng nhập để xem sổ tiết kiệm của bạn</p>
       <form id="login-form" autocomplete="on">
         <input type="email" id="login-email" placeholder="📧 Email" required autocomplete="username">
-        <input type="password" id="login-pass" placeholder="🔒 Mật khẩu" required autocomplete="current-password">
-        <button type="submit" class="btn btn-primary btn-block" id="login-btn">Đăng nhập</button>
+        <input type="password" id="login-pass" data-i18n-ph="ph.pass" placeholder="🔒 Mật khẩu" required autocomplete="current-password">
+        <button type="submit" class="btn btn-primary btn-block" id="login-btn" data-i18n="btn.login">Đăng nhập</button>
         <div id="login-error" class="login-error hidden"></div>
         <div id="login-notice" class="login-notice hidden"></div>
       </form>
       <div id="bio-login-wrap" class="hidden">
-        <div class="bio-divider">hoặc</div>
-        <button type="button" class="btn btn-gold btn-block" id="btn-bio-login">👆 Đăng nhập nhanh (sinh trắc / PIN)</button>
+        <div class="bio-divider" data-i18n="or">hoặc</div>
+        <button type="button" class="btn btn-gold btn-block" id="btn-bio-login" data-i18n="btn.bioLogin">👆 Đăng nhập nhanh (sinh trắc / PIN)</button>
         <div class="bio-email" id="bio-login-email"></div>
       </div>
-      <button type="button" class="linklike" id="btn-show-signup">📝 Đăng ký tài khoản mới (cần được duyệt)</button>
+      <button type="button" class="linklike" id="btn-show-signup" data-i18n="btn.signupLink">📝 Đăng ký tài khoản mới (cần được duyệt)</button>
     </div>
     <div id="signup-view" class="hidden">
       <div class="login-logo">📝</div>
-      <h1>Đăng ký tài khoản</h1>
-      <p class="login-sub">Yêu cầu sẽ được chủ app duyệt trước khi vào được app</p>
+      <h1 data-i18n="signup.title">Đăng ký tài khoản</h1>
+      <p class="login-sub" data-i18n="signup.sub">Yêu cầu sẽ được chủ app duyệt trước khi vào được app</p>
       <form id="signup-form" autocomplete="on">
-        <input type="text" id="signup-name" placeholder="👤 Họ tên của bạn" required autocomplete="name">
-        <input type="email" id="signup-email" placeholder="📧 Email" required autocomplete="username">
-        <input type="password" id="signup-pass" placeholder="🔒 Mật khẩu (tối thiểu 6 ký tự)" required autocomplete="new-password" minlength="6">
-        <input type="password" id="signup-pass2" placeholder="🔁 Nhập lại mật khẩu" required autocomplete="new-password">
-        <button type="submit" class="btn btn-primary btn-block" id="signup-btn">📨 Gửi yêu cầu đăng ký</button>
+        <input type="text" id="signup-name" data-i18n-ph="ph.name" placeholder="👤 Họ tên của bạn" required autocomplete="name">
+        <input type="email" id="signup-email" data-i18n-ph="ph.email" placeholder="📧 Email" required autocomplete="username">
+        <input type="password" id="signup-pass" data-i18n-ph="ph.passNew" placeholder="🔒 Mật khẩu (tối thiểu 6 ký tự)" required autocomplete="new-password" minlength="6">
+        <input type="password" id="signup-pass2" data-i18n-ph="ph.pass2" placeholder="🔁 Nhập lại mật khẩu" required autocomplete="new-password">
+        <button type="submit" class="btn btn-primary btn-block" id="signup-btn" data-i18n="btn.signup">📨 Gửi yêu cầu đăng ký</button>
         <div id="signup-error" class="login-error hidden"></div>
       </form>
-      <button type="button" class="linklike" id="btn-back-login">← Về màn đăng nhập</button>
+      <button type="button" class="linklike" id="btn-back-login" data-i18n="btn.backLogin">← Về màn đăng nhập</button>
     </div>
   </div>
 </div>
@@ -61,9 +61,9 @@
   <div class="login-card">
     <div class="login-logo" id="pending-icon">⏳</div>
     <h1 id="pending-title">Tài khoản đang chờ duyệt</h1>
-    <p class="login-sub" id="pending-msg">Yêu cầu đăng ký của bạn đã được gửi tới chủ app. Sau khi được duyệt, hãy đăng nhập lại.</p>
-    <button type="button" class="btn btn-ghost btn-block" id="btn-recheck">🔄 Kiểm tra lại</button>
-    <button type="button" class="btn btn-primary btn-block" id="btn-pending-logout">🚪 Đăng xuất</button>
+    <p class="login-sub" id="pending-msg"></p>
+    <button type="button" class="btn btn-ghost btn-block" id="btn-recheck" data-i18n="btn.recheck">🔄 Kiểm tra lại</button>
+    <button type="button" class="btn btn-primary btn-block" id="btn-pending-logout" data-i18n="btn.logoutPending">🚪 Đăng xuất</button>
     <div class="bio-email" id="pending-email"></div>
   </div>
 </div>
@@ -74,24 +74,23 @@
       <div class="brand">
         <span class="brand-icon">💰</span>
         <div>
-          <div class="brand-title">App Tiết Kiệm</div>
+          <div class="brand-title" data-i18n="brand.title">App Tiết Kiệm</div>
           <div class="brand-owner" id="header-owner"></div>
         </div>
       </div>
       <div class="header-right">
-        <button class="btn-icon hidden" id="btn-users" title="Quản lý người dùng">👥</button>
-        <button class="btn-icon" id="btn-theme" title="Chuyển giao diện sáng/tối">🌙</button>
-        <button class="btn-icon" id="btn-settings" title="Cài đặt">⚙️</button>
-        <button class="btn-icon" id="btn-logout" title="Đăng xuất">🚪</button>
+        <button class="btn-icon hidden" id="btn-users" data-i18n-title="title.users" title="Quản lý người dùng">👥</button>
+        <button class="btn-icon" id="btn-settings" data-i18n-title="title.settings" title="Cài đặt">⚙️</button>
+        <button class="btn-icon" id="btn-logout" data-i18n-title="title.logout" title="Đăng xuất">🚪</button>
       </div>
     </div>
   </header>
 
   <nav class="tabs">
-    <button class="tab active" data-tab="dashboard">🏠 Dashboard</button>
-    <button class="tab" data-tab="nhap">📝 Nhập liệu</button>
-    <button class="tab" data-tab="chitiet">📋 Chi tiết</button>
-    <button class="tab" data-tab="baocao">📊 Báo cáo</button>
+    <button class="tab active" data-tab="dashboard" data-i18n="tab.dashboard">🏠 Dashboard</button>
+    <button class="tab" data-tab="nhap" data-i18n="tab.nhap">📝 Nhập liệu</button>
+    <button class="tab" data-tab="chitiet" data-i18n="tab.chitiet">📋 Chi tiết</button>
+    <button class="tab" data-tab="baocao" data-i18n="tab.baocao">📊 Báo cáo</button>
   </nav>
 
   <main class="main">
@@ -99,81 +98,81 @@
     <section id="tab-dashboard" class="tab-panel active">
       <div class="hero">
         <div class="hero-left">
-          <div class="hero-label">💎 TỔNG TIỀN TIẾT KIỆM</div>
+          <div class="hero-label" data-i18n="hero.label">💎 TỔNG TIỀN TIẾT KIỆM</div>
           <div class="hero-amount" id="hero-total">0 ₫</div>
           <div class="hero-sub" id="hero-week"></div>
         </div>
         <div class="hero-actions">
-          <button class="btn-action btn-nap" id="btn-open-nap">＋ NẠP TIỀN</button>
-          <button class="btn-action btn-rut" id="btn-open-rut">－ RÚT TIỀN</button>
+          <button class="btn-action btn-nap" id="btn-open-nap" data-i18n="btn.deposit">＋ NẠP TIỀN</button>
+          <button class="btn-action btn-rut" id="btn-open-rut" data-i18n="btn.withdraw">－ RÚT TIỀN</button>
         </div>
       </div>
 
       <div id="empty-banner" class="empty-banner hidden">
-        <div>📦 Chưa có dữ liệu. Bấm nút bên dưới để nạp bảng kiểm kê ngày 01/11/2026 (6.442.000 ₫ · 83 tờ).</div>
-        <button class="btn btn-primary" id="btn-seed">Khởi tạo dữ liệu kiểm kê</button>
+        <div data-i18n="empty.text">📦 Chưa có dữ liệu. Bấm nút bên dưới để nạp bảng kiểm kê ngày 01/11/2026 (6.442.000 ₫ · 83 tờ).</div>
+        <button class="btn btn-primary" id="btn-seed" data-i18n="btn.seed">Khởi tạo dữ liệu kiểm kê</button>
       </div>
 
       <div class="cards" id="stat-cards"></div>
       <div class="trend-cards" id="trend-cards"></div>
 
       <div class="chart-section">
-        <h2>📅 Tiết kiệm theo tuần</h2>
+        <h2 data-i18n="chart.week">📅 Tiết kiệm theo tuần</h2>
         <div class="chart-box"><canvas id="chart-week"></canvas></div>
       </div>
       <div class="chart-section">
-        <h2>🗓️ Tiết kiệm theo tháng</h2>
+        <h2 data-i18n="chart.month">🗓️ Tiết kiệm theo tháng</h2>
         <div class="chart-box"><canvas id="chart-month"></canvas></div>
       </div>
       <div class="chart-section">
-        <h2>📈 Tiết kiệm theo năm</h2>
+        <h2 data-i18n="chart.year">📈 Tiết kiệm theo năm</h2>
         <div class="chart-box"><canvas id="chart-year"></canvas></div>
       </div>
     </section>
 
     <section id="tab-nhap" class="tab-panel">
-      <div class="panel-title">📝 Nhập dữ liệu tiết kiệm</div>
+      <div class="panel-title" data-i18n="panel.entry">📝 Nhập dữ liệu tiết kiệm</div>
       <div class="quick-actions">
-        <button class="btn-action btn-nap big" id="btn-open-nap-2">＋ NẠP TIỀN</button>
-        <button class="btn-action btn-rut big" id="btn-open-rut-2">－ RÚT TIỀN</button>
+        <button class="btn-action btn-nap big" id="btn-open-nap-2" data-i18n="btn.deposit">＋ NẠP TIỀN</button>
+        <button class="btn-action btn-rut big" id="btn-open-rut-2" data-i18n="btn.withdraw">－ RÚT TIỀN</button>
       </div>
       <div class="panel-card">
-        <h3>⏱️ Giao dịch hôm nay</h3>
+        <h3 data-i18n="today.title">⏱️ Giao dịch hôm nay</h3>
         <div id="today-list" class="today-list"></div>
       </div>
       <div class="panel-card tip-card">
-        <h3>💡 Mẹo nhỏ</h3>
-        <p>Mỗi tuần hãy bấm <b>＋ NẠP TIỀN</b> và chọn mệnh giá + số tờ bạn vừa bỏ heo đất.
+        <h3 data-i18n="tip.title">💡 Mẹo nhỏ</h3>
+        <p data-i18n-html="tip.body">Mỗi tuần hãy bấm <b>＋ NẠP TIỀN</b> và chọn mệnh giá + số tờ bạn vừa bỏ heo đất.
         Mỗi 9 tuần app sẽ tự tính lại chu kỳ — chúc bạn tiết kiệm thật nhiều! 🐷</p>
       </div>
     </section>
 
     <section id="tab-chitiet" class="tab-panel">
-      <div class="panel-title">📋 Dữ liệu chi tiết</div>
+      <div class="panel-title" data-i18n="panel.details">📋 Dữ liệu chi tiết</div>
       <div class="filters no-print">
         <div class="combo" id="f-type-combo">
-          <input type="text" id="f-type" class="combo-input" readonly placeholder="Tất cả loại" data-value="">
+          <input type="text" id="f-type" class="combo-input" readonly data-i18n-ph="ph.allTypes" placeholder="Tất cả loại" data-value="">
           <span class="combo-btn">▾</span>
           <div class="combo-menu hidden" id="f-type-menu"></div>
         </div>
         <div class="date-wrap filter-date">
-          <input type="text" id="f-from" class="date-field" readonly placeholder="Từ ngày" data-iso="" data-optional="1">
+          <input type="text" id="f-from" class="date-field" readonly data-i18n-ph="ph.from" placeholder="Từ ngày" data-iso="" data-optional="1">
           <span class="date-ico">📅</span>
         </div>
         <div class="date-wrap filter-date">
-          <input type="text" id="f-to" class="date-field" readonly placeholder="Đến ngày" data-iso="" data-optional="1">
+          <input type="text" id="f-to" class="date-field" readonly data-i18n-ph="ph.to" placeholder="Đến ngày" data-iso="" data-optional="1">
           <span class="date-ico">📅</span>
         </div>
-        <input type="text" id="f-search" placeholder="🔍 Tìm nguồn/mục đích/ghi chú...">
-        <button class="btn btn-ghost" id="f-clear">Xóa lọc</button>
+        <input type="text" id="f-search" data-i18n-ph="ph.search" placeholder="🔍 Tìm nguồn/mục đích/ghi chú...">
+        <button class="btn btn-ghost" id="f-clear" data-i18n="btn.clearFilter">Xóa lọc</button>
       </div>
       <div class="panel-card table-card">
         <div class="table-scroll">
           <table id="detail-table">
             <thead>
               <tr>
-                <th>Ngày</th><th>Loại</th><th>Mệnh giá</th><th>Số lượng</th>
-                <th>Thành tiền</th><th>Nguồn / Mục đích</th><th>Ghi chú</th><th class="no-print">Thao tác</th>
+                <th data-i18n="th.date">Ngày</th><th data-i18n="th.type">Loại</th><th data-i18n="th.denom">Mệnh giá</th><th data-i18n="th.qty">Số lượng</th>
+                <th data-i18n="th.amount">Thành tiền</th><th data-i18n="th.source">Nguồn / Mục đích</th><th data-i18n="th.note">Ghi chú</th><th class="no-print" data-i18n="th.actions">Thao tác</th>
               </tr>
             </thead>
             <tbody id="detail-body"></tbody>
@@ -185,48 +184,48 @@
 
     <section id="tab-baocao" class="tab-panel">
       <div class="print-header" id="print-header">
-        <h1>📊 BÁO CÁO TIẾT KIỆM</h1>
+        <h1 data-i18n="print.title">📊 BÁO CÁO TIẾT KIỆM</h1>
         <div id="print-meta"></div>
       </div>
-      <div class="panel-title">📊 Báo cáo tổng hợp</div>
+      <div class="panel-title" data-i18n="panel.report">📊 Báo cáo tổng hợp</div>
       <div class="report-period" id="report-period-cards"></div>
       <div class="chart-section">
-        <h2>📅 Tiết kiệm theo tuần</h2>
+        <h2 data-i18n="chart.week">📅 Tiết kiệm theo tuần</h2>
         <div class="chart-box"><canvas id="chart-week-r"></canvas></div>
       </div>
       <div class="chart-section">
-        <h2>🗓️ Tiết kiệm theo tháng</h2>
+        <h2 data-i18n="chart.month">🗓️ Tiết kiệm theo tháng</h2>
         <div class="chart-box"><canvas id="chart-month-r"></canvas></div>
       </div>
       <div class="chart-section">
-        <h2>📈 Tiết kiệm theo năm</h2>
+        <h2 data-i18n="chart.year">📈 Tiết kiệm theo năm</h2>
         <div class="chart-box"><canvas id="chart-year-r"></canvas></div>
       </div>
       <div class="panel-card">
-        <h3>📅 Theo tuần</h3>
+        <h3 data-i18n="card.week">📅 Theo tuần</h3>
         <div class="table-scroll"><table class="report-table" id="table-week"></table></div>
       </div>
       <div class="panel-card">
-        <h3>🗓️ Theo tháng</h3>
+        <h3 data-i18n="card.month">🗓️ Theo tháng</h3>
         <div class="table-scroll"><table class="report-table" id="table-month"></table></div>
       </div>
       <div class="panel-card">
-        <h3>📈 Theo năm</h3>
+        <h3 data-i18n="card.year">📈 Theo năm</h3>
         <div class="table-scroll"><table class="report-table" id="table-year"></table></div>
       </div>
       <div class="report-actions no-print">
-        <button class="btn btn-primary" id="btn-email">📧 Gửi báo cáo email</button>
-        <button class="btn btn-gold" id="btn-xlsx">📊 Xuất XLSX (báo cáo đẹp)</button>
-        <button class="btn btn-ghost" id="btn-copy">📋 Sao chép</button>
-        <button class="btn btn-ghost" id="btn-csv">⬇️ Xuất CSV</button>
-        <button class="btn btn-ghost" id="btn-print">🖨️ In báo cáo</button>
+        <button class="btn btn-primary" id="btn-email" data-i18n="btn.email">📧 Gửi báo cáo email</button>
+        <button class="btn btn-gold" id="btn-xlsx" data-i18n="btn.xlsx">📊 Xuất XLSX (báo cáo đẹp)</button>
+        <button class="btn btn-ghost" id="btn-copy" data-i18n="btn.copy">📋 Sao chép</button>
+        <button class="btn btn-ghost" id="btn-csv" data-i18n="btn.csv">⬇️ Xuất CSV</button>
+        <button class="btn btn-ghost" id="btn-print" data-i18n="btn.print">🖨️ In báo cáo</button>
       </div>
     </section>
 
   </main>
 
-  <footer class="footer">App Tiết Kiệm — made with 💚 for Hải Anh
-    <div><a class="footer-link" href="huong-dan.html" target="_blank" rel="noopener">📖 Hướng dẫn sử dụng cho người mới</a></div>
+  <footer class="footer"><span data-i18n="footer.text">App Tiết Kiệm — made with 💚 for Hải Anh</span>
+    <div><a class="footer-link" href="huong-dan.html" target="_blank" rel="noopener" data-i18n="footer.guide">📖 Hướng dẫn sử dụng cho người mới</a></div>
   </footer>
 </div>
 
@@ -234,43 +233,43 @@
   <div class="modal">
     <div class="modal-header" id="modal-tx-title">Nạp tiền</div>
     <form id="tx-form" class="modal-body">
-      <div class="field">Ngày tháng
+      <div class="field"><span data-i18n="field.date">Ngày tháng</span>
         <div class="date-wrap">
-          <input type="text" id="tx-date" class="date-field" readonly placeholder="Chọn ngày" data-iso="">
+          <input type="text" id="tx-date" class="date-field" readonly data-i18n-ph="ph.chooseDate" placeholder="Chọn ngày" data-iso="">
           <span class="date-ico">📅</span>
         </div>
       </div>
-      <div class="field">Mệnh giá
+      <div class="field"><span data-i18n="field.denom">Mệnh giá</span>
         <div class="combo" id="tx-denom-combo">
-          <input type="text" id="tx-denom" class="combo-input" readonly placeholder="Chọn mệnh giá" data-value="">
+          <input type="text" id="tx-denom" class="combo-input" readonly data-i18n-ph="ph.chooseDenom" placeholder="Chọn mệnh giá" data-value="">
           <span class="combo-btn">▾</span>
           <div class="combo-menu hidden" id="tx-denom-menu"></div>
         </div>
       </div>
-      <label>Số lượng (tờ)
+      <label><span data-i18n="field.qty">Số lượng (tờ)</span>
         <input type="number" id="tx-qty" min="1" step="1" value="1" required>
       </label>
       <div class="tx-amount" id="tx-amount">Thành tiền: 0 ₫</div>
-      <div class="field" id="tx-source-wrap">Nguồn tiền
+      <div class="field" id="tx-source-wrap"><span data-i18n="field.source">Nguồn tiền</span>
         <div class="combo" id="tx-source-combo">
-          <input type="text" id="tx-source" class="combo-input" readonly placeholder="Chọn hoặc nhập nguồn tiền" data-value="">
+          <input type="text" id="tx-source" class="combo-input" readonly data-i18n-ph="ph.source" placeholder="Chọn hoặc nhập nguồn tiền" data-value="">
           <span class="combo-btn">▾</span>
           <div class="combo-menu hidden" id="tx-source-menu"></div>
         </div>
       </div>
-      <div class="field hidden" id="tx-purpose-wrap">Mục đích chi
+      <div class="field hidden" id="tx-purpose-wrap"><span data-i18n="field.purpose">Mục đích chi</span>
         <div class="combo" id="tx-purpose-combo">
-          <input type="text" id="tx-purpose" class="combo-input" readonly placeholder="Chọn hoặc nhập mục đích" data-value="">
+          <input type="text" id="tx-purpose" class="combo-input" readonly data-i18n-ph="ph.purpose" placeholder="Chọn hoặc nhập mục đích" data-value="">
           <span class="combo-btn">▾</span>
           <div class="combo-menu hidden" id="tx-purpose-menu"></div>
         </div>
       </div>
-      <label>Ghi chú
-        <input type="text" id="tx-note" placeholder="Tùy chọn">
+      <label><span data-i18n="field.note">Ghi chú</span>
+        <input type="text" id="tx-note" data-i18n-ph="ph.optional" placeholder="Tùy chọn">
       </label>
       <div class="modal-actions">
-        <button type="button" class="btn btn-ghost" id="tx-cancel">Hủy</button>
-        <button type="submit" class="btn btn-primary" id="tx-save">💾 Lưu</button>
+        <button type="button" class="btn btn-ghost" id="tx-cancel" data-i18n="btn.cancel">Hủy</button>
+        <button type="submit" class="btn btn-primary" id="tx-save" data-i18n="btn.save">💾 Lưu</button>
       </div>
     </form>
   </div>
@@ -278,51 +277,95 @@
 
 <div class="modal-backdrop hidden" id="modal-settings">
   <div class="modal modal-wide">
-    <div class="modal-header">⚙️ Cài đặt</div>
+    <div class="modal-header" data-i18n="settings.title">⚙️ Cài đặt</div>
     <form id="settings-form" class="modal-body">
-      <label>Chủ sở hữu
+      <label><span data-i18n="field.owner">Chủ sở hữu</span>
         <input type="text" id="st-owner" required>
       </label>
       <div class="st-row">
-        <div class="field">Ngày bắt đầu tiết kiệm
+        <div class="field"><span data-i18n="field.startDate">Ngày bắt đầu tiết kiệm</span>
           <div class="date-wrap">
-            <input type="text" id="st-start" class="date-field" readonly placeholder="Chọn ngày" data-iso="">
+            <input type="text" id="st-start" class="date-field" readonly data-i18n-ph="ph.chooseDate" placeholder="Chọn ngày" data-iso="">
             <span class="date-ico">📅</span>
           </div>
         </div>
-        <label>Chu kỳ (số tuần)
+        <label><span data-i18n="field.cycle">Chu kỳ (số tuần)</span>
           <input type="number" id="st-cycle" min="1" max="52" required>
         </label>
       </div>
-      <label>Nguồn tiền (mỗi dòng một lựa chọn)
+      <label><span data-i18n="field.sources">Nguồn tiền (mỗi dòng một lựa chọn)</span>
         <textarea id="st-sources" rows="4"></textarea>
       </label>
-      <label>Mục đích chi (mỗi dòng một lựa chọn)
+      <label><span data-i18n="field.purposes">Mục đích chi (mỗi dòng một lựa chọn)</span>
         <textarea id="st-purposes" rows="4"></textarea>
       </label>
-      <div class="st-divider" id="st-security-divider">🔒 Bảo mật &amp; đăng nhập</div>
+
+      <div class="st-divider" data-i18n="settings.appearance">🎨 Giao diện</div>
+      <div class="field">
+        <span class="st-label" data-i18n="settings.mode">Chế độ sáng / tối</span>
+        <div class="seg" id="seg-theme">
+          <button type="button" data-v="light" data-i18n="mode.light">☀️ Sáng</button>
+          <button type="button" data-v="dark" data-i18n="mode.dark">🌙 Tối</button>
+        </div>
+      </div>
+      <div class="field">
+        <span class="st-label" data-i18n="settings.style">Kiểu giao diện</span>
+        <div class="style-grid" id="seg-style">
+          <button type="button" class="style-swatch" data-v="classic"><span class="sw" style="background:linear-gradient(135deg,#14532d,#16a34a 55%,#f59e0b)"></span><span data-i18n="style.classic">Xanh lá</span></button>
+          <button type="button" class="style-swatch" data-v="ocean"><span class="sw" style="background:linear-gradient(135deg,#075985,#0284c7 55%,#22d3ee)"></span><span data-i18n="style.ocean">Đại dương</span></button>
+          <button type="button" class="style-swatch" data-v="sunset"><span class="sw" style="background:linear-gradient(135deg,#9a3412,#ea580c 55%,#fbbf24)"></span><span data-i18n="style.sunset">Hoàng hôn</span></button>
+          <button type="button" class="style-swatch" data-v="violet"><span class="sw" style="background:linear-gradient(135deg,#5b21b6,#7c3aed 55%,#e879f9)"></span><span data-i18n="style.violet">Tím lavender</span></button>
+          <button type="button" class="style-swatch" data-v="rose"><span class="sw" style="background:linear-gradient(135deg,#9f1239,#e11d48 55%,#fb7185)"></span><span data-i18n="style.rose">Hồng rose</span></button>
+          <button type="button" class="style-swatch" data-v="teal"><span class="sw" style="background:linear-gradient(135deg,#115e59,#0d9488 55%,#a3e635)"></span><span data-i18n="style.teal">Xanh ngọc</span></button>
+        </div>
+      </div>
+      <div class="field">
+        <span class="st-label" data-i18n="settings.font">Kích thước chữ</span>
+        <div class="seg" id="seg-font">
+          <button type="button" data-v="0.9" data-i18n-title="font.s1" title="Nhỏ 90%"><span style="font-size:0.78rem">A</span><small>90</small></button>
+          <button type="button" data-v="1" data-i18n-title="font.s2" title="Vừa 100%"><span style="font-size:0.88rem">A</span><small>100</small></button>
+          <button type="button" data-v="1.1" data-i18n-title="font.s3" title="Lớn 110%"><span style="font-size:1rem">A</span><small>110</small></button>
+          <button type="button" data-v="1.25" data-i18n-title="font.s4" title="Rất lớn 125%"><span style="font-size:1.15rem">A</span><small>125</small></button>
+          <button type="button" data-v="1.4" data-i18n-title="font.s5" title="Cực lớn 140%"><span style="font-size:1.32rem">A</span><small>140</small></button>
+        </div>
+      </div>
+
+      <div class="st-divider" data-i18n="settings.lang">🌐 Ngôn ngữ</div>
+      <div class="seg" id="seg-lang">
+        <button type="button" data-v="vi" data-i18n="lang.vi">🇻🇳 Tiếng Việt</button>
+        <button type="button" data-v="en" data-i18n="lang.en">🇬🇧 English</button>
+      </div>
+
+      <div class="st-divider" id="st-security-divider" data-i18n="settings.security">🔒 Bảo mật &amp; đăng nhập</div>
       <div class="st-row">
-        <label>Mật khẩu hiện tại
-          <input type="password" id="st-curpass" autocomplete="current-password" placeholder="Để đổi mật khẩu / bật sinh trắc">
+        <label><span data-i18n="field.curPass">Mật khẩu hiện tại</span>
+          <input type="password" id="st-curpass" autocomplete="current-password" data-i18n-ph="ph.curPass" placeholder="Để đổi mật khẩu / bật sinh trắc">
         </label>
-        <label>Mật khẩu mới
-          <input type="password" id="st-newpass" autocomplete="new-password" placeholder="Tối thiểu 6 ký tự">
+        <label><span data-i18n="field.newPass">Mật khẩu mới</span>
+          <input type="password" id="st-newpass" autocomplete="new-password" data-i18n-ph="ph.newPass" placeholder="Tối thiểu 6 ký tự">
         </label>
       </div>
       <div class="st-row">
-        <label>Nhập lại mật khẩu mới
+        <label><span data-i18n="field.newPass2">Nhập lại mật khẩu mới</span>
           <input type="password" id="st-newpass2" autocomplete="new-password">
         </label>
-        <button type="button" class="btn btn-primary" id="btn-changepass">🔑 Đổi mật khẩu</button>
+        <button type="button" class="btn btn-primary" id="btn-changepass" data-i18n="pw.btn">🔑 Đổi mật khẩu</button>
       </div>
       <label class="bio-toggle-row">
         <input type="checkbox" id="st-bio">
-        <span>👆 Đăng nhập bằng sinh trắc học trên thiết bị này (vân tay / khuôn mặt / PIN Windows Hello)</span>
+        <span data-i18n="settings.bio">👆 Đăng nhập bằng sinh trắc học trên thiết bị này (vân tay / khuôn mặt / PIN Windows Hello)</span>
       </label>
       <div class="bio-note" id="bio-note"></div>
+
+      <div class="st-divider" data-i18n="settings.info">ℹ️ Thông tin ứng dụng</div>
+      <div class="appinfo" id="app-info"></div>
       <div class="modal-actions">
-        <button type="button" class="btn btn-ghost" id="st-cancel">Hủy</button>
-        <button type="submit" class="btn btn-primary">💾 Lưu cài đặt</button>
+        <button type="button" class="btn btn-ghost" id="btn-check-update" data-i18n="info.check">🔄 Kiểm tra bản mới</button>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="st-cancel" data-i18n="btn.cancel">Hủy</button>
+        <button type="submit" class="btn btn-primary">💾 <span data-i18n="btn.saveSettings">Lưu cài đặt</span></button>
       </div>
     </form>
   </div>
@@ -330,12 +373,12 @@
 
 <div class="modal-backdrop hidden" id="modal-confirm">
   <div class="modal modal-small">
-    <div class="modal-header">❓ Xác nhận</div>
+    <div class="modal-header" data-i18n="confirm.title">❓ Xác nhận</div>
     <div class="modal-body">
       <p id="confirm-msg"></p>
       <div class="modal-actions">
-        <button type="button" class="btn btn-ghost" id="confirm-no">Hủy</button>
-        <button type="button" class="btn btn-danger" id="confirm-yes">Đồng ý</button>
+        <button type="button" class="btn btn-ghost" id="confirm-no" data-i18n="btn.cancel">Hủy</button>
+        <button type="button" class="btn btn-danger" id="confirm-yes" data-i18n="confirm.yes">Đồng ý</button>
       </div>
     </div>
   </div>
@@ -343,7 +386,7 @@
 
 <div class="modal-backdrop hidden" id="modal-date">
   <div class="modal modal-small">
-    <div class="modal-header">📅 Chọn ngày</div>
+    <div class="modal-header" data-i18n="date.title">📅 Chọn ngày</div>
     <div class="modal-body">
       <div class="cal-nav">
         <button type="button" class="btn-icon" id="cal-prev">◀</button>
@@ -352,9 +395,9 @@
       </div>
       <div class="cal-grid" id="cal-grid"></div>
       <div class="modal-actions cal-actions">
-        <button type="button" class="btn btn-ghost" id="cal-clear">Xóa</button>
-        <button type="button" class="btn btn-ghost" id="cal-today">Hôm nay</button>
-        <button type="button" class="btn btn-primary" id="cal-close">Đóng</button>
+        <button type="button" class="btn btn-ghost" id="cal-clear" data-i18n="btn.clear">Xóa</button>
+        <button type="button" class="btn btn-ghost" id="cal-today" data-i18n="btn.today">Hôm nay</button>
+        <button type="button" class="btn btn-primary" id="cal-close" data-i18n="btn.close">Đóng</button>
       </div>
     </div>
   </div>
@@ -366,10 +409,10 @@
     <div class="modal-body">
       <p class="pin-sub" id="pin-sub"></p>
       <input type="password" id="pin-input" inputmode="numeric" maxlength="6" placeholder="••••" autocomplete="off">
-      <input type="password" id="pin-input2" inputmode="numeric" maxlength="6" placeholder="Nhập lại PIN" autocomplete="off">
+      <input type="password" id="pin-input2" inputmode="numeric" maxlength="6" data-i18n-ph="ph.rePin" placeholder="Nhập lại PIN" autocomplete="off">
       <div class="modal-actions">
-        <button type="button" class="btn btn-ghost" id="pin-cancel">Hủy</button>
-        <button type="button" class="btn btn-primary" id="pin-ok">Xác nhận</button>
+        <button type="button" class="btn btn-ghost" id="pin-cancel" data-i18n="btn.cancel">Hủy</button>
+        <button type="button" class="btn btn-primary" id="pin-ok" data-i18n="btn.confirm">Xác nhận</button>
       </div>
     </div>
   </div>
@@ -377,22 +420,22 @@
 
 <div class="modal-backdrop hidden" id="modal-users">
   <div class="modal modal-wide">
-    <div class="modal-header">👥 Quản lý người dùng</div>
+    <div class="modal-header" data-i18n="users.title">👥 Quản lý người dùng</div>
     <div class="modal-body">
-      <p class="pin-sub">Duyệt hoặc từ chối yêu cầu đăng ký. Người dùng bị từ chối sẽ không vào được app.</p>
+      <p class="pin-sub" data-i18n="users.desc">Duyệt hoặc từ chối yêu cầu đăng ký. Người dùng bị từ chối sẽ không vào được app.</p>
       <div class="table-scroll"><table class="report-table" id="users-table"></table></div>
       <div class="modal-actions">
-        <button type="button" class="btn btn-ghost" id="users-close">Đóng</button>
-        <button type="button" class="btn btn-primary" id="users-refresh">🔄 Làm mới</button>
+        <button type="button" class="btn btn-ghost" id="users-close" data-i18n="btn.close">Đóng</button>
+        <button type="button" class="btn btn-primary" id="users-refresh" data-i18n="btn.refresh">🔄 Làm mới</button>
       </div>
     </div>
   </div>
 </div>
 
 <div id="update-banner" class="update-banner hidden">
-  <span>🔄 Có phiên bản mới của app</span>
-  <button type="button" id="btn-update">Cập nhật</button>
-  <button type="button" class="ub-close" id="btn-update-close" title="Đóng">✕</button>
+  <span data-i18n="update.text">🔄 Có phiên bản mới của app</span>
+  <button type="button" id="btn-update" data-i18n="update.btn">Cập nhật</button>
+  <button type="button" class="ub-close" id="btn-update-close" data-i18n-title="btn.close" title="Đóng">✕</button>
 </div>
 
 <div id="toast" class="toast hidden"></div>
@@ -403,6 +446,7 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <script src="js/firebase-config.js"></script>
 <script src="js/app.js"></script>
+<script src="js/i18n.js"></script>
 <script src="js/charts.js"></script>
 <script src="js/report.js"></script>
 <script src="js/ui.js"></script>

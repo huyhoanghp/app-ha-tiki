@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'tietkiem-v5';
+const CACHE_NAME = 'tietkiem-v6';
 const APP_SHELL = [
   './',
   './index.html',
@@ -9,6 +9,7 @@ const APP_SHELL = [
   './css/style.css',
   './js/firebase-config.js',
   './js/app.js',
+  './js/i18n.js',
   './js/charts.js',
   './js/report.js',
   './js/ui.js',

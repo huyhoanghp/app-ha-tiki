@@ -11,15 +11,41 @@ function isDarkTheme() {
   return document.documentElement.dataset.theme === 'dark';
 }
 
+function cssVar(name, fallback) {
+  try {
+    const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    return v || fallback;
+  } catch (e) { return fallback; }
+}
+
+function hexToRgba(hex, alpha) {
+  let h = String(hex).trim();
+  if (h[0] === '#') h = h.slice(1);
+  if (h.length === 3) h = h.split('').map((c) => c + c).join('');
+  const n = parseInt(h, 16);
+  if (isNaN(n)) return hex;
+  return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + alpha + ')';
+}
+
+function chartFontSize() {
+  return Math.round(11 * ((state.settings && state.settings.fontScale) || 1));
+}
+
 function barDatasetFor(entries) {
+  const posLight = hexToRgba(cssVar('--green', '#16a34a'), 0.75);
+  const posDark = hexToRgba(cssVar('--green-dark', '#4ade80'), 0.72);
+  const negLight = hexToRgba(cssVar('--red', '#ef4444'), 0.8);
+  const negDark = hexToRgba(cssVar('--red-dark', '#f87171'), 0.75);
   return {
     labels: entries.map((e) => e.label),
     datasets: [{
       data: entries.map((e) => e.value),
       backgroundColor: (ctx) => (ctx.raw == null || ctx.raw >= 0
-        ? (isDarkTheme() ? 'rgba(74,222,128,.72)' : 'rgba(22,163,74,.75)')
-        : (isDarkTheme() ? 'rgba(248,113,113,.75)' : 'rgba(239,68,68,.8)')),
-      borderColor: (ctx) => (ctx.raw == null || ctx.raw >= 0 ? (isDarkTheme() ? '#4ade80' : '#15803d') : '#dc2626'),
+        ? (isDarkTheme() ? posDark : posLight)
+        : (isDarkTheme() ? negDark : negLight)),
+      borderColor: (ctx) => (ctx.raw == null || ctx.raw >= 0
+        ? cssVar('--green-dark', isDarkTheme() ? '#4ade80' : '#15803d')
+        : cssVar('--red-dark', '#dc2626')),
       borderWidth: 1,
       borderRadius: 6,
       maxBarThickness: 46
@@ -39,16 +65,16 @@ function barOptions() {
         titleColor: isDarkTheme() ? '#e6eef7' : '#ffffff',
         bodyColor: isDarkTheme() ? '#cdd9e5' : '#ffffff',
         callbacks: {
-          label: (ctx) => ' ' + (ctx.raw >= 0 ? 'Tiết kiệm: ' : 'Rút nhiều hơn: ') + fmtVND(Math.abs(ctx.raw))
+          label: (ctx) => ' ' + (ctx.raw >= 0 ? t('chart.tipSave') : t('chart.tipOver')) + fmtVND(Math.abs(ctx.raw))
         }
       }
     },
     scales: {
-      x: { grid: { display: false }, ticks: { font: { size: 11 }, color: isDarkTheme() ? '#93a5b8' : '#4b5563' } },
+      x: { grid: { display: false }, ticks: { font: { size: chartFontSize() }, color: isDarkTheme() ? '#93a5b8' : '#4b5563' } },
       y: {
         beginAtZero: true,
         grid: { color: isDarkTheme() ? 'rgba(255,255,255,.08)' : 'rgba(0,0,0,.05)' },
-        ticks: { callback: (v) => fmtCompact(v), font: { size: 11 }, color: isDarkTheme() ? '#93a5b8' : '#4b5563' }
+        ticks: { callback: (v) => fmtCompact(v), font: { size: chartFontSize() }, color: isDarkTheme() ? '#93a5b8' : '#4b5563' }
       }
     }
   };

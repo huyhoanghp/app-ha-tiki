@@ -7,9 +7,15 @@ const DEFAULT_SETTINGS = {
   cycleWeeks: 9,
   startDate: '2026-11-01',
   theme: 'light',
+  lang: 'vi',
+  fontScale: 1,
+  uiStyle: 'classic',
   sources: ['Kiểm kê đầu kỳ', 'Tiền lương', 'Thưởng', 'Tiết kiệm hàng tuần', 'Khác'],
   purposes: ['Mua sắm', 'Chi tiêu cá nhân', 'Quà tặng', 'Khác']
 };
+
+const APP_VERSION = '5.3';
+const APP_UPDATED = '13/12/2026';
 
 const INVENTORY = [
   [500000, 4], [200000, 10], [100000, 12], [50000, 18], [20000, 12],
@@ -36,18 +42,18 @@ const isFirebase = !!(firebaseConfig.apiKey && String(firebaseConfig.apiKey).ind
 const $id = (id) => document.getElementById(id);
 
 function fmtVND(n) {
-  return Math.round(n).toLocaleString('vi-VN') + ' ₫';
+  return Math.round(n).toLocaleString(numLocale()) + ' ₫';
 }
 
 function fmtCompact(n) {
   const v = Math.round(n);
-  if (Math.abs(v) >= 1000000) return (v / 1000000).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + 'tr';
+  if (Math.abs(v) >= 1000000) return (v / 1000000).toLocaleString(numLocale(), { maximumFractionDigits: 1 }) + 'tr';
   if (Math.abs(v) >= 1000) return Math.round(v / 1000) + 'k';
   return String(v);
 }
 
 function fmtDenom(d) {
-  return d.toLocaleString('vi-VN') + ' ₫';
+  return d.toLocaleString(numLocale()) + ' ₫';
 }
 
 function fmtDateVN(dateStr) {
@@ -232,6 +238,20 @@ const FirebaseStore = {
 function normalizeData(data) {
   const d = data || {};
   const settings = Object.assign({}, JSON.parse(JSON.stringify(DEFAULT_SETTINGS)), d.settings || {});
+  try {
+    if (!d.settings || d.settings.lang == null) {
+      const savedLang = localStorage.getItem('tk_lang');
+      if (savedLang) settings.lang = savedLang;
+    }
+    if (!d.settings || d.settings.fontScale == null) {
+      const savedFs = parseFloat(localStorage.getItem('tk_fontscale'));
+      if (savedFs) settings.fontScale = savedFs;
+    }
+    if (!d.settings || d.settings.uiStyle == null) {
+      const savedStyle = localStorage.getItem('tk_uistyle');
+      if (savedStyle) settings.uiStyle = savedStyle;
+    }
+  } catch (e) {}
   if (!Array.isArray(settings.sources)) settings.sources = DEFAULT_SETTINGS.sources.slice();
   if (!Array.isArray(settings.purposes)) settings.purposes = DEFAULT_SETTINGS.purposes.slice();
   const txsObj = d.transactions || {};
@@ -254,6 +274,7 @@ function handleData(data) {
     try { saved = localStorage.getItem(THEME_KEY); } catch (e) {}
     applyTheme(saved || n.settings.theme || 'light', !!saved);
   }
+  if (typeof applyI18n === 'function') applyI18n();
   renderAll();
 }
 

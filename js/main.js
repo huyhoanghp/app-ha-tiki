@@ -2,8 +2,12 @@
 
 (function () {
   try {
-    const t = localStorage.getItem('tk_theme');
-    if (t) document.documentElement.dataset.theme = t;
+    const th = localStorage.getItem('tk_theme');
+    if (th) document.documentElement.dataset.theme = th;
+    const st = localStorage.getItem('tk_uistyle');
+    if (st && st !== 'classic') document.documentElement.dataset.style = st;
+    const fs = parseFloat(localStorage.getItem('tk_fontscale'));
+    if (fs) document.documentElement.style.setProperty('--font-scale', String(fs));
   } catch (e) {}
 })();
 
@@ -88,7 +92,7 @@ async function enforceSession() {
   document.querySelectorAll('.modal-backdrop').forEach((m) => m.classList.add('hidden'));
   try {
     await store.signOut();
-    toast('🔒 Bạn đã rời app quá 5 phút — vui lòng đăng nhập lại');
+    toast(t('session.expired'));
   } catch (e) {}
 }
 
