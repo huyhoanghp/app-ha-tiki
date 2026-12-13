@@ -557,7 +557,7 @@ tfoot th { background: var(--thead-bg); color: var(--green-dark); }
 
 /* ============ MODAL ============ */
 .modal-backdrop {
-  position: fixed; inset: 0; z-index: 90;
+  position: fixed; inset: 0; z-index: 160;
   background: rgba(0, 0, 0, .55); backdrop-filter: blur(3px);
   display: flex; align-items: center; justify-content: center; padding: 20px;
 }
@@ -638,6 +638,87 @@ tfoot th { background: var(--thead-bg); color: var(--green-dark); }
 .bio-toggle-row input { width: 18px; height: 18px; accent-color: var(--green); }
 .bio-note { font-size: 0.7813rem; color: var(--muted); line-height: 1.5; }
 
+/* ============ GOALS ============ */
+.goal-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+.goal-head h2 { font-size: 1rem; font-weight: 700; color: var(--green-dark); }
+.goal-card {
+  background: var(--ghost-bg); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px;
+  border: 1.5px solid transparent;
+}
+.goal-card.goal-done { border-color: var(--green); background: var(--green-light); }
+.goal-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.goal-name { font-weight: 800; font-size: 0.9063rem; color: var(--text); }
+.goal-bar {
+  height: 12px; border-radius: 999px; background: var(--border); overflow: hidden; margin: 10px 0 8px;
+}
+.goal-fill {
+  height: 100%; border-radius: 999px;
+  background: linear-gradient(90deg, var(--green), var(--gold));
+  transition: width 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.goal-card.goal-done .goal-fill { background: var(--green); }
+.goal-meta { font-size: 0.7813rem; color: var(--muted); font-weight: 600; }
+.goal-meta b { color: var(--green-dark); }
+
+/* ============ CONFETTI ============ */
+.confetti-wrap { position: fixed; inset: 0; pointer-events: none; z-index: 300; overflow: hidden; }
+.confetti {
+  position: absolute; top: -20px; width: 10px; height: 15px; border-radius: 2px;
+  animation: confettiFall linear forwards;
+}
+@keyframes confettiFall {
+  0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(110vh) rotate(720deg); opacity: 0.85; }
+}
+
+/* ============ HEATMAP ============ */
+.hm-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+.hm-head h2 { font-size: 1rem; font-weight: 700; color: var(--green-dark); }
+.hm-nav { display: flex; align-items: center; gap: 8px; }
+.hm-title { font-weight: 800; font-size: 0.8438rem; color: var(--text); min-width: 86px; text-align: center; }
+.hm-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.hm-day {
+  aspect-ratio: 1; display: flex; align-items: center; justify-content: center;
+  border-radius: 9px; font-size: 0.75rem; font-weight: 700; color: var(--muted);
+  background: var(--ghost-bg);
+}
+.hm-day.hm-empty { background: transparent; }
+.hm-day.hm-nap { background: var(--green-light); color: var(--green-dark); }
+.hm-day.hm-rut { background: var(--tag-rut-bg); color: var(--tag-rut-text); }
+.hm-day.hm-both {
+  background: linear-gradient(135deg, var(--green-light) 49.5%, var(--tag-rut-bg) 50.5%);
+  color: var(--text);
+}
+.hm-day.hm-today { box-shadow: inset 0 0 0 2px var(--gold); }
+.hm-legend { display: flex; gap: 14px; justify-content: center; margin-top: 12px; font-size: 0.7188rem; color: var(--muted); font-weight: 600; flex-wrap: wrap; }
+.hm-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.hm-dot { width: 12px; height: 12px; border-radius: 4px; display: inline-block; }
+.hm-dot.hm-nap { background: var(--green-light); border: 1px solid var(--green); }
+.hm-dot.hm-rut { background: var(--tag-rut-bg); border: 1px solid var(--red); }
+.hm-dot.hm-both { background: linear-gradient(135deg, var(--green-light) 49.5%, var(--tag-rut-bg) 50.5%); border: 1px solid var(--border); }
+.hm-dot.hm-none { background: var(--ghost-bg); border: 1px solid var(--border); }
+
+/* ============ ANALYSIS ============ */
+.ana-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.ana-box { background: var(--ghost-bg); border-radius: 12px; padding: 12px; }
+.ana-box h3 { font-size: 0.8438rem; font-weight: 700; color: var(--text); margin-bottom: 8px; text-align: center; }
+.ana-dough { position: relative; height: 190px; }
+.ana-top { margin-top: 10px; display: grid; gap: 6px; }
+.ana-row { display: flex; justify-content: space-between; gap: 8px; font-size: 0.7188rem; }
+.ana-name { color: var(--muted); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ana-val { color: var(--text); font-weight: 700; white-space: nowrap; }
+
+/* ============ BACKUP ROW ============ */
+.backup-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.backup-row .btn { flex: 1; min-width: 140px; }
+
+/* ============ LOCK SCREEN ============ */
+.lock-screen {
+  position: fixed; inset: 0; z-index: 150;
+  background: var(--login-grad);
+  display: flex; align-items: center; justify-content: center; padding: 20px;
+}
+
 /* ============ UPDATE BANNER ============ */
 .update-banner {
   position: fixed; top: 0; left: 0; right: 0; z-index: 110;
@@ -661,7 +742,7 @@ tfoot th { background: var(--thead-bg); color: var(--green-dark); }
 .toast {
   position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%);
   background: var(--toast-bg); color: var(--toast-text); padding: 13px 24px; border-radius: 12px;
-  font-size: 0.9063rem; font-weight: 600; box-shadow: var(--shadow-lg); z-index: 120;
+  font-size: 0.9063rem; font-weight: 600; box-shadow: var(--shadow-lg); z-index: 200;
   animation: toastIn .25s;
   border: 1px solid var(--border);
 }

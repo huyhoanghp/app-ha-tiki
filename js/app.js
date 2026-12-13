@@ -10,11 +10,12 @@ const DEFAULT_SETTINGS = {
   lang: 'vi',
   fontScale: 1,
   uiStyle: 'classic',
+  goals: [],
   sources: ['Kiểm kê đầu kỳ', 'Tiền lương', 'Thưởng', 'Tiết kiệm hàng tuần', 'Khác'],
   purposes: ['Mua sắm', 'Chi tiêu cá nhân', 'Quà tặng', 'Khác']
 };
 
-const APP_VERSION = '5.4';
+const APP_VERSION = '5.5';
 const APP_UPDATED = '13/12/2026';
 
 const INVENTORY = [
@@ -147,6 +148,9 @@ const MockStore = {
     data.settings = settings;
     this._write(data);
   },
+  async restoreAll(data) {
+    this._write({ settings: data.settings || JSON.parse(JSON.stringify(DEFAULT_SETTINGS)), transactions: data.transactions || {} });
+  },
   async seedInventory() {
     const data = this._read() || { settings: state.settings, transactions: {} };
     if (Object.keys(data.transactions).length > 0) return;
@@ -225,6 +229,11 @@ const FirebaseStore = {
   async saveSettings(settings) {
     return this._db.ref('users/' + this._uid + '/settings').set(settings);
   },
+  async restoreAll(data) {
+    const base = 'users/' + this._uid;
+    await this._db.ref(base + '/transactions').set(data.transactions || {});
+    await this._db.ref(base + '/settings').set(data.settings || {});
+  },
   async seedInventory() {
     const snap = await this._db.ref('users/' + this._uid + '/transactions').once('value');
     if (snap.exists()) return;
@@ -254,6 +263,7 @@ function normalizeData(data) {
   } catch (e) {}
   if (!Array.isArray(settings.sources)) settings.sources = DEFAULT_SETTINGS.sources.slice();
   if (!Array.isArray(settings.purposes)) settings.purposes = DEFAULT_SETTINGS.purposes.slice();
+  if (!Array.isArray(settings.goals)) settings.goals = [];
   const txsObj = d.transactions || {};
   const txs = Object.keys(txsObj).map((id) => Object.assign({ id: id }, txsObj[id]));
   txs.sort((a, b) => {

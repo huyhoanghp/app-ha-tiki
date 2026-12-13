@@ -120,6 +120,62 @@ function buildBar(canvasId, entries) {
   return c;
 }
 
+function doughnutPalette(n) {
+  const pool = [
+    cssVar('--green', '#16a34a'),
+    cssVar('--gold', '#f59e0b'),
+    '#3b82f6', '#e11d48', '#a855f7', '#14b8a6',
+    '#f97316', '#64748b', '#84cc16', '#06b6d4'
+  ];
+  const out = [];
+  for (let i = 0; i < n; i++) out.push(pool[i % pool.length]);
+  return out;
+}
+
+function buildDoughnut(canvasId, labels, values) {
+  const el = $id(canvasId);
+  if (!el) return null;
+  const ds = {
+    data: values,
+    backgroundColor: doughnutPalette(labels.length),
+    borderWidth: 2,
+    borderColor: isDarkTheme() ? '#0d1723' : '#ffffff'
+  };
+  if (chartRegistry[canvasId]) {
+    const existing = chartRegistry[canvasId];
+    existing.data.labels = labels;
+    existing.data.datasets[0] = ds;
+    existing.update();
+    return existing;
+  }
+  const c = new Chart(el, {
+    type: 'doughnut',
+    data: { labels: labels, datasets: [ds] },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: '58%',
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: { boxWidth: 12, padding: 8, font: { size: chartFontSize() }, color: isDarkTheme() ? '#96a7ba' : '#4b5563' }
+        },
+        tooltip: {
+          callbacks: {
+            label: (ctx) => {
+              const total = ctx.dataset.data.reduce((a, b) => a + b, 0) || 1;
+              const pct = Math.round((ctx.raw / total) * 100);
+              return ' ' + ctx.label + ': ' + fmtVND(ctx.raw) + ' (' + pct + '%)';
+            }
+          }
+        }
+      }
+    }
+  });
+  chartRegistry[canvasId] = c;
+  return c;
+}
+
 function renderCharts() {
   if (typeof Chart === 'undefined') return;
   chartWeek = buildBar('chart-week', weekEntries(12)) || chartWeek;
@@ -132,4 +188,5 @@ function renderReportCharts() {
   chartWeekR = buildBar('chart-week-r', weekEntries(12)) || chartWeekR;
   chartMonthR = buildBar('chart-month-r', monthEntries(12)) || chartMonthR;
   chartYearR = buildBar('chart-year-r', yearEntries()) || chartYearR;
+  if (typeof renderAnalysis === 'function') renderAnalysis();
 }

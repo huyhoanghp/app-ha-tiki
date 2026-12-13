@@ -62,7 +62,42 @@ function renderReport() {
   $id('table-week').innerHTML = reportTable('week');
   $id('table-month').innerHTML = reportTable('month');
   $id('table-year').innerHTML = reportTable('year');
+  renderAnalysis();
   if ($id('tab-baocao').classList.contains('active') && typeof renderReportCharts === 'function') renderReportCharts();
+}
+
+function analysisTop(map, total) {
+  const items = Object.keys(map).map((k) => ({ name: k, amount: map[k] }))
+    .sort((a, b) => b.amount - a.amount);
+  if (!items.length) return '<div class="empty-note">' + escHtml(t('rep.noData')) + '</div>';
+  return items.slice(0, 5).map((it) => {
+    const pct = total ? Math.round((it.amount / total) * 100) : 0;
+    return '<div class="ana-row"><span class="ana-name">' + escHtml(it.name) + '</span>'
+      + '<span class="ana-val">' + fmtVND(it.amount) + ' · ' + pct + '%</span></div>';
+  }).join('');
+}
+
+function renderAnalysis() {
+  const napBy = {}, rutBy = {};
+  for (const tx of state.transactions) {
+    if (tx.type === 'nap') {
+      const k = tx.source || t('catOther');
+      napBy[k] = (napBy[k] || 0) + tx.amount;
+    } else {
+      const k = tx.purpose || t('catOther');
+      rutBy[k] = (rutBy[k] || 0) + tx.amount;
+    }
+  }
+  const napTotal = Object.values(napBy).reduce((a, b) => a + b, 0);
+  const rutTotal = Object.values(rutBy).reduce((a, b) => a + b, 0);
+  const srcTop = $id('ana-src-top');
+  const purTop = $id('ana-pur-top');
+  if (srcTop) srcTop.innerHTML = analysisTop(napBy, napTotal);
+  if (purTop) purTop.innerHTML = analysisTop(rutBy, rutTotal);
+  if (typeof buildDoughnut === 'function' && $id('tab-baocao').classList.contains('active')) {
+    buildDoughnut('chart-src', Object.keys(napBy), Object.values(napBy));
+    buildDoughnut('chart-pur', Object.keys(rutBy), Object.values(rutBy));
+  }
 }
 
 function fillPrintMeta() {

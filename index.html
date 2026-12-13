@@ -119,6 +119,32 @@
       <div class="cards" id="stat-cards"></div>
       <div class="trend-cards" id="trend-cards"></div>
 
+      <div class="goal-section panel-card">
+        <div class="goal-head">
+          <h2 data-i18n="goal.title">🎯 Mục tiêu tiết kiệm</h2>
+          <button type="button" class="btn-sm" id="btn-goal-add" data-i18n="goal.add">＋ Thêm mục tiêu</button>
+        </div>
+        <div id="goal-list"></div>
+      </div>
+
+      <div class="panel-card hm-section">
+        <div class="hm-head">
+          <h2 data-i18n="hm.title">🗓️ Lịch tiết kiệm</h2>
+          <div class="hm-nav">
+            <button type="button" class="btn-icon" id="hm-prev">◀</button>
+            <span class="hm-title" id="hm-title"></span>
+            <button type="button" class="btn-icon" id="hm-next">▶</button>
+          </div>
+        </div>
+        <div class="hm-grid" id="hm-grid"></div>
+        <div class="hm-legend">
+          <span><i class="hm-dot hm-nap"></i><span data-i18n="tag.nap">Nạp</span></span>
+          <span><i class="hm-dot hm-rut"></i><span data-i18n="tag.rut">Rút</span></span>
+          <span><i class="hm-dot hm-both"></i><span data-i18n="hm.both">Cả hai</span></span>
+          <span><i class="hm-dot hm-none"></i><span data-i18n="hm.none">Không có</span></span>
+        </div>
+      </div>
+
       <div class="chart-section">
         <h2 data-i18n="chart.week">📅 Tiết kiệm theo tuần</h2>
         <div class="chart-box"><canvas id="chart-week"></canvas></div>
@@ -192,6 +218,21 @@
       </div>
       <div class="panel-title" data-i18n="panel.report">📊 Báo cáo tổng hợp</div>
       <div class="report-period" id="report-period-cards"></div>
+      <div class="chart-section">
+        <h2 data-i18n="ana.title">🔍 Phân tích nguồn tiền &amp; mục đích chi</h2>
+        <div class="ana-grid">
+          <div class="ana-box">
+            <h3 data-i18n="ana.bySource">💰 Theo nguồn tiền (nạp)</h3>
+            <div class="ana-dough"><canvas id="chart-src"></canvas></div>
+            <div class="ana-top" id="ana-src-top"></div>
+          </div>
+          <div class="ana-box">
+            <h3 data-i18n="ana.byPurpose">💸 Theo mục đích chi (rút)</h3>
+            <div class="ana-dough"><canvas id="chart-pur"></canvas></div>
+            <div class="ana-top" id="ana-pur-top"></div>
+          </div>
+        </div>
+      </div>
       <div class="chart-section">
         <h2 data-i18n="chart.week">📅 Tiết kiệm theo tuần</h2>
         <div class="chart-box"><canvas id="chart-week-r"></canvas></div>
@@ -360,6 +401,18 @@
         <span data-i18n="settings.bio">👆 Đăng nhập bằng sinh trắc học trên thiết bị này (vân tay / khuôn mặt / PIN Windows Hello)</span>
       </label>
       <div class="bio-note" id="bio-note"></div>
+      <label class="bio-toggle-row">
+        <input type="checkbox" id="st-lock">
+        <span data-i18n="lock.setting">🔒 Khóa app: tắt rồi mở lại app phải xác nhận PIN / sinh trắc</span>
+      </label>
+      <div class="bio-note" id="lock-note"></div>
+
+      <div class="st-divider" data-i18n="backup.title">💾 Sao lưu &amp; phục hồi</div>
+      <div class="backup-row">
+        <button type="button" class="btn btn-ghost" id="btn-backup" data-i18n="backup.export">⬇️ Xuất dữ liệu (JSON)</button>
+        <button type="button" class="btn btn-ghost" id="btn-restore" data-i18n="backup.import">⬆️ Nhập từ file</button>
+        <input type="file" id="restore-file" accept=".json,application/json" class="hidden">
+      </div>
 
       <div class="st-divider" data-i18n="settings.info">ℹ️ Thông tin ứng dụng</div>
       <div class="appinfo" id="app-info"></div>
@@ -370,6 +423,24 @@
       <div class="modal-actions">
         <button type="button" class="btn btn-ghost" id="st-cancel" data-i18n="btn.cancel">Hủy</button>
         <button type="submit" class="btn btn-primary">💾 <span data-i18n="btn.saveSettings">Lưu cài đặt</span></button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal-backdrop hidden" id="modal-goal">
+  <div class="modal modal-small">
+    <div class="modal-header" id="modal-goal-title">🎯 Thêm mục tiêu</div>
+    <form id="goal-form" class="modal-body">
+      <label><span data-i18n="goal.name">Tên mục tiêu</span>
+        <input type="text" id="goal-name" required maxlength="60" data-i18n-ph="ph.goalName" placeholder="VD: Mua xe đạp mới">
+      </label>
+      <label><span data-i18n="goal.target">Số tiền mục tiêu (₫)</span>
+        <input type="number" id="goal-amount" min="1000" step="1000" required>
+      </label>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="goal-cancel" data-i18n="btn.cancel">Hủy</button>
+        <button type="submit" class="btn btn-primary" data-i18n="btn.save">💾 Lưu</button>
       </div>
     </form>
   </div>
@@ -433,6 +504,15 @@
         <button type="button" class="btn btn-primary" id="users-refresh" data-i18n="btn.refresh">🔄 Làm mới</button>
       </div>
     </div>
+  </div>
+</div>
+
+<div id="lock-screen" class="lock-screen hidden">
+  <div class="login-card">
+    <div class="login-logo">🔒</div>
+    <h1 data-i18n="lock.title">App đang khóa</h1>
+    <p class="login-sub" data-i18n="lock.sub">Xác thực để tiếp tục sử dụng</p>
+    <button type="button" class="btn btn-gold btn-block" id="btn-unlock" data-i18n="lock.unlock">🔓 Mở khóa</button>
   </div>
 </div>
 

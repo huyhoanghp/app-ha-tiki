@@ -22,6 +22,7 @@ function applyTheme(theme, save) {
   updateModeNow();
   if (typeof renderCharts === 'function' && state.user) renderCharts();
   if (typeof renderReportCharts === 'function' && state.user && $id('tab-baocao').classList.contains('active')) renderReportCharts();
+  if (typeof renderAnalysis === 'function' && state.user && $id('tab-baocao').classList.contains('active')) renderAnalysis();
 }
 
 function updateModeNow() {
@@ -493,6 +494,10 @@ function renderAll() {
   }
   app.classList.remove('hidden');
   $id('header-owner').textContent = state.settings.owner;
+  if (lockEnabled() && !window.__freshLogin && !window.__unlocked && !window.__lockShown) {
+    window.__lockShown = true;
+    showLockScreen();
+  }
   if (!state.dataLoaded) {
     renderSkeleton();
     return;
@@ -500,6 +505,8 @@ function renderAll() {
   renderHero();
   renderStatCards();
   renderTrends();
+  renderGoals();
+  renderHeatmap();
   $id('empty-banner').classList.toggle('hidden', state.transactions.length > 0);
   renderTodayList();
   renderDetailTable();
@@ -692,6 +699,308 @@ function renderDetailTable() {
      <span>${escHtml(t('sum.count', { n: list.length }))}</span>`;
 }
 
+/* ================= GOALS ================= */
+
+let goalEditId = null;
+const celebratedGoals = new Set();
+
+function celebrate() {
+  const container = document.createElement('div');
+  container.className = 'confetti-wrap';
+  const colors = ['#f59e0b', '#16a34a', '#3b82f6', '#e11d48', '#a855f7', '#facc15'];
+  for (let i = 0; i < 54; i++) {
+    const c = document.createElement('div');
+    c.className = 'confetti';
+    c.style.left = Math.random() * 100 + 'vw';
+    c.style.background = colors[i % colors.length];
+    c.style.animationDelay = (Math.random() * 0.8) + 's';
+    c.style.animationDuration = (2 + Math.random() * 1.6) + 's';
+    container.appendChild(c);
+  }
+  document.body.appendChild(container);
+  setTimeout(() => container.remove(), 5000);
+}
+
+function renderGoals() {
+  const list = $id('goal-list');
+  if (!list) return;
+  const goals = state.settings.goals || [];
+  const s = computeStats();
+  if (!goals.length) {
+    list.innerHTML = '<div class="empty-note">' + escHtml(t('goal.none')) + '</div>';
+    return;
+  }
+  list.innerHTML = goals.map((g) => {
+    const pct = Math.max(0, Math.min(100, (s.total / g.target) * 100));
+    const done = s.total >= g.target;
+    const remaining = Math.max(0, g.target - s.total);
+    let forecast;
+    if (done) {
+      forecast = t('goal.reached');
+      if (!celebratedGoals.has(g.id)) {
+        celebratedGoals.add(g.id);
+        toast(t('goal.congrats', { name: g.name }));
+        celebrate();
+      }
+    } else if (s.avgWeek > 0) {
+      const weeks = Math.ceil(remaining / s.avgWeek);
+      const d = new Date();
+      d.setDate(d.getDate() + weeks * 7);
+      forecast = t('goal.forecast', { date: fmtDateVN(dateToStr(d)), weeks: weeks });
+    } else {
+      forecast = t('goal.noForecast');
+    }
+    return `<div class="goal-card ${done ? 'goal-done' : ''}">
+      <div class="goal-row">
+        <div class="goal-name">${done ? '🏆' : '🎯'} ${escHtml(g.name)}</div>
+        <button class="btn-sm del" data-goal-del="${g.id}">🗑️</button>
+      </div>
+      <div class="goal-bar"><div class="goal-fill" style="width:${pct.toFixed(1)}%"></div></div>
+      <div class="goal-meta">${fmtVND(s.total)} / ${fmtVND(g.target)} · <b>${Math.floor(pct)}%</b> · ${escHtml(forecast)}</div>
+    </div>`;
+  }).join('');
+}
+
+function openGoalModal(editId) {
+  goalEditId = editId || null;
+  const g = editId ? (state.settings.goals || []).find((x) => x.id === editId) : null;
+  $id('modal-goal-title').textContent = g ? t('goal.editTitle') : t('goal.addTitle');
+  $id('goal-name').value = g ? g.name : '';
+  $id('goal-amount').value = g ? g.target : '';
+  $id('modal-goal').classList.remove('hidden');
+  setTimeout(() => $id('goal-name').focus(), 60);
+}
+
+async function submitGoal(e) {
+  e.preventDefault();
+  const name = $id('goal-name').value.trim();
+  const target = parseInt($id('goal-amount').value, 10);
+  if (!name || !target || target < 1000) return;
+  const goals = (state.settings.goals || []).slice();
+  if (goalEditId) {
+    const idx = goals.findIndex((x) => x.id === goalEditId);
+    if (idx > -1) goals[idx] = Object.assign({}, goals[idx], { name: name, target: target });
+  } else {
+    goals.push({ id: 'g' + Date.now(), name: name, target: target, createdAt: new Date().toISOString() });
+  }
+  await persistSettings({ goals: goals });
+  $id('modal-goal').classList.add('hidden');
+  renderGoals();
+  toast(t('goal.saved'));
+}
+
+function deleteGoal(id) {
+  const g = (state.settings.goals || []).find((x) => x.id === id);
+  askConfirm(t('goal.delConfirm', { name: g ? g.name : '' }), async () => {
+    const goals = (state.settings.goals || []).filter((x) => x.id !== id);
+    await persistSettings({ goals: goals });
+    celebratedGoals.delete(id);
+    renderGoals();
+    toast(t('goal.deleted'));
+  });
+}
+
+/* ================= HEATMAP ================= */
+
+let hmYear = 0;
+let hmMonth = 0;
+
+function renderHeatmap() {
+  const grid = $id('hm-grid');
+  const title = $id('hm-title');
+  if (!grid) return;
+  if (!hmYear) {
+    const d = new Date();
+    hmYear = d.getFullYear();
+    hmMonth = d.getMonth() + 1;
+  }
+  title.textContent = t('cal.title', { m: hmMonth, y: hmYear });
+  const byDay = {};
+  for (const tx of state.transactions) {
+    const d = tx.date || '';
+    if (d.slice(0, 7) !== hmYear + '-' + String(hmMonth).padStart(2, '0')) continue;
+    if (!byDay[d]) byDay[d] = { nap: 0, rut: 0 };
+    if (tx.type === 'nap') byDay[d].nap += tx.amount;
+    else byDay[d].rut += tx.amount;
+  }
+  const first = new Date(hmYear, hmMonth - 1, 1);
+  let startDow = first.getDay();
+  startDow = startDow === 0 ? 6 : startDow - 1;
+  const daysInMonth = new Date(hmYear, hmMonth, 0).getDate();
+  const todayIso = todayStr();
+  let html = [1, 2, 3, 4, 5, 6, 7].map((i) => `<div class="cal-dow">${escHtml(t('cal.dow' + i))}</div>`).join('');
+  for (let i = 0; i < startDow; i++) html += '<div class="hm-day hm-empty"></div>';
+  for (let day = 1; day <= daysInMonth; day++) {
+    const iso = hmYear + '-' + String(hmMonth).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+    const info = byDay[iso];
+    let cls = 'hm-day hm-none';
+    let tip = fmtDateVN(iso);
+    if (info && info.nap > 0 && info.rut > 0) cls = 'hm-day hm-both';
+    else if (info && info.nap > 0) cls = 'hm-day hm-nap';
+    else if (info && info.rut > 0) cls = 'hm-day hm-rut';
+    if (info) {
+      const parts = [];
+      if (info.nap > 0) parts.push(t('tag.nap') + ' ' + fmtCompact(info.nap));
+      if (info.rut > 0) parts.push(t('tag.rut') + ' ' + fmtCompact(info.rut));
+      tip += ': ' + parts.join(' · ');
+    }
+    if (iso === todayIso) cls += ' hm-today';
+    html += `<div class="${cls}" title="${escHtml(tip)}">${day}</div>`;
+  }
+  grid.innerHTML = html;
+}
+
+/* ================= BACKUP / RESTORE ================= */
+
+async function doBackup() {
+  try {
+    const txMap = {};
+    for (const tx of state.transactions) {
+      const copy = Object.assign({}, tx);
+      delete copy.id;
+      txMap[tx.id] = copy;
+    }
+    const payload = {
+      app: 'tietkiem',
+      version: APP_VERSION,
+      exportedAt: new Date().toISOString(),
+      account: state.user ? state.user.email : '',
+      settings: state.settings,
+      transactions: txMap
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'tietkiem-backup_' + todayStr() + '.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(a.href);
+    toast(t('backup.done'));
+  } catch (err) {
+    toast(t('toast.error', { msg: err.message }));
+  }
+}
+
+function restoreFileSelected(e) {
+  const file = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    let data;
+    try {
+      data = JSON.parse(reader.result);
+    } catch (err) {
+      toast(t('backup.badFile'));
+      return;
+    }
+    if (!data || data.app !== 'tietkiem' || typeof data.transactions !== 'object' || data.transactions === null) {
+      toast(t('backup.badFile'));
+      return;
+    }
+    const n = Object.keys(data.transactions).length;
+    askConfirm(t('backup.confirmReplace', { n: n }), async () => {
+      try {
+        await store.restoreAll(data);
+        if (!isFirebase) handleData(await MockStore.init());
+        toast(t('backup.restored'));
+      } catch (err) {
+        toast(t('toast.error', { msg: err.message }));
+      }
+    });
+  };
+  reader.readAsText(file);
+}
+
+/* ================= APP LOCK ================= */
+
+const LOCK_KEY = 'tk_lock_enabled';
+const LOCK_PIN_KEY = 'tk_lock_pin';
+let lockHiddenAt = 0;
+
+function lockEnabled() {
+  try { return localStorage.getItem(LOCK_KEY) === '1' && localStorage.getItem(LOCK_PIN_KEY); } catch (e) { return false; }
+}
+
+function showLockScreen() {
+  const el = $id('lock-screen');
+  if (el) el.classList.remove('hidden');
+}
+
+async function unlockFlow() {
+  const bio = bioGetAll()[state.user && state.user.email];
+  if (bio && bio.credId) {
+    try {
+      const challenge = crypto.getRandomValues(new Uint8Array(32));
+      await navigator.credentials.get({
+        publicKey: {
+          challenge: challenge,
+          rpId: location.hostname,
+          allowCredentials: [{ id: b64urlDecode(bio.credId), type: 'public-key' }],
+          userVerification: 'required',
+          timeout: 60000
+        }
+      });
+      $id('lock-screen').classList.add('hidden');
+      window.__unlocked = true;
+      touchSession();
+      return;
+    } catch (err) {
+      toast(t('bio.toastBioFail', { err: bioErrText(err) }));
+    }
+  }
+  const pin = await openPinModal('login');
+  if (pin && pin === localStorage.getItem(LOCK_PIN_KEY)) {
+    $id('lock-screen').classList.add('hidden');
+    window.__unlocked = true;
+    touchSession();
+  } else if (pin) {
+    toast(t('pin.wrong'));
+  }
+}
+
+function initAppLock() {
+  const btn = $id('btn-unlock');
+  if (btn) btn.addEventListener('click', unlockFlow);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      lockHiddenAt = Date.now();
+    } else if (lockEnabled() && lockHiddenAt && (Date.now() - lockHiddenAt > 2000) && state.user && state.accessGranted) {
+      if ($id('lock-screen').classList.contains('hidden')) showLockScreen();
+    }
+  });
+  window.addEventListener('pageshow', () => {
+    if (lockEnabled() && state.user && state.accessGranted) showLockScreen();
+  });
+}
+
+async function toggleLockSetting(enabled) {
+  if (!enabled) {
+    try { localStorage.removeItem(LOCK_KEY); } catch (e) {}
+    updateLockNote();
+    toast(t('lock.disabled'));
+    return;
+  }
+  const pin = await openPinModal('setup');
+  if (!pin) {
+    $id('st-lock').checked = false;
+    return;
+  }
+  try {
+    localStorage.setItem(LOCK_KEY, '1');
+    localStorage.setItem(LOCK_PIN_KEY, pin);
+  } catch (e) {}
+  updateLockNote();
+  toast(t('lock.enabled'));
+}
+
+function updateLockNote() {
+  const note = $id('lock-note');
+  if (!note) return;
+  note.textContent = lockEnabled() ? t('lock.noteOn') : t('lock.noteOff');
+}
+
 /* ================= TABS ================= */
 
 function switchTab(name) {
@@ -838,6 +1147,8 @@ function openSettings() {
     $id('st-bio').checked = !!(email && bioGetAll()[email]);
     updateBioNote();
   }
+  $id('st-lock').checked = lockEnabled();
+  updateLockNote();
   $id('modal-settings').classList.remove('hidden');
 }
 
@@ -1114,6 +1425,15 @@ function bindUI() {
   });
   $id('modal-pin').addEventListener('click', (e) => { if (e.target === $id('modal-pin')) closePinModal(null); });
 
+  $id('btn-goal-add').addEventListener('click', () => openGoalModal(null));
+  $id('goal-cancel').addEventListener('click', () => $id('modal-goal').classList.add('hidden'));
+  $id('goal-form').addEventListener('submit', submitGoal);
+  $id('modal-goal').addEventListener('click', (e) => { if (e.target === $id('modal-goal')) $id('modal-goal').classList.add('hidden'); });
+  $id('goal-list').addEventListener('click', (e) => {
+    const del = e.target.closest('[data-goal-del]');
+    if (del) deleteGoal(del.dataset.goalDel);
+  });
+
   $id('btn-settings').addEventListener('click', openSettings);
   const bindSeg = (id, fn) => {
     $id(id).addEventListener('click', (e) => {
@@ -1138,6 +1458,21 @@ function bindUI() {
   });
   $id('btn-changepass').addEventListener('click', changePassword);
   $id('st-bio').addEventListener('change', (e) => toggleBioSetting(e.target.checked));
+  $id('st-lock').addEventListener('change', (e) => toggleLockSetting(e.target.checked));
+  $id('btn-backup').addEventListener('click', doBackup);
+  $id('btn-restore').addEventListener('click', () => $id('restore-file').click());
+  $id('restore-file').addEventListener('change', restoreFileSelected);
+  $id('hm-prev').addEventListener('click', () => {
+    hmMonth--;
+    if (hmMonth < 1) { hmMonth = 12; hmYear--; }
+    renderHeatmap();
+  });
+  $id('hm-next').addEventListener('click', () => {
+    hmMonth++;
+    if (hmMonth > 12) { hmMonth = 1; hmYear++; }
+    renderHeatmap();
+  });
+  initAppLock();
   $id('btn-bio-login').addEventListener('click', bioLogin);
   $id('st-cancel').addEventListener('click', () => $id('modal-settings').classList.add('hidden'));
   $id('settings-form').addEventListener('submit', submitSettings);
@@ -1286,6 +1621,7 @@ function bindUI() {
     try {
       await store.signIn($id('login-email').value.trim(), $id('login-pass').value);
       window.__freshLogin = false;
+      window.__unlocked = true;
     } catch (err) {
       window.__freshLogin = false;
       errEl.textContent = loginErrorText(err);
