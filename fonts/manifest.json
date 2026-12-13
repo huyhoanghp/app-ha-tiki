@@ -1,0 +1,62 @@
+[
+  {
+    "subset": "vietnamese",
+    "weight": "400",
+    "file": "be-vietnam-pro-400-vietnamese.woff2",
+    "size": 11532
+  },
+  {
+    "subset": "latin",
+    "weight": "400",
+    "file": "be-vietnam-pro-400-latin.woff2",
+    "size": 21168
+  },
+  {
+    "subset": "vietnamese",
+    "weight": "500",
+    "file": "be-vietnam-pro-500-vietnamese.woff2",
+    "size": 12172
+  },
+  {
+    "subset": "latin",
+    "weight": "500",
+    "file": "be-vietnam-pro-500-latin.woff2",
+    "size": 21892
+  },
+  {
+    "subset": "vietnamese",
+    "weight": "600",
+    "file": "be-vietnam-pro-600-vietnamese.woff2",
+    "size": 12176
+  },
+  {
+    "subset": "latin",
+    "weight": "600",
+    "file": "be-vietnam-pro-600-latin.woff2",
+    "size": 22032
+  },
+  {
+    "subset": "vietnamese",
+    "weight": "700",
+    "file": "be-vietnam-pro-700-vietnamese.woff2",
+    "size": 12468
+  },
+  {
+    "subset": "latin",
+    "weight": "700",
+    "file": "be-vietnam-pro-700-latin.woff2",
+    "size": 22152
+  },
+  {
+    "subset": "vietnamese",
+    "weight": "800",
+    "file": "be-vietnam-pro-800-vietnamese.woff2",
+    "size": 12404
+  },
+  {
+    "subset": "latin",
+    "weight": "800",
+    "file": "be-vietnam-pro-800-latin.woff2",
+    "size": 22320
+  }
+]

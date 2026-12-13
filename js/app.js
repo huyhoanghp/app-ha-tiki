@@ -15,7 +15,7 @@ const DEFAULT_SETTINGS = {
   purposes: ['Mua sắm', 'Chi tiêu cá nhân', 'Quà tặng', 'Khác']
 };
 
-const APP_VERSION = '5.5';
+const APP_VERSION = '5.6';
 const APP_UPDATED = '13/12/2026';
 
 const INVENTORY = [
@@ -197,6 +197,7 @@ const FirebaseStore = {
   watch(onData, onErr) {
     firebase.initializeApp(firebaseConfig);
     this._db = firebase.database();
+    this._onData = onData;
     firebase.auth().onAuthStateChanged((user) => {
       state.user = user ? { email: user.email, uid: user.uid } : null;
       state.dataReady = false;
@@ -204,18 +205,44 @@ const FirebaseStore = {
         this._db.ref('users/' + this._watching).off();
         this._watching = null;
       }
+      this._mirror = null;
       this._uid = user ? user.uid : null;
       onAuthChanged();
       if (user) {
         this._watching = user.uid;
-        this._db.ref('users/' + user.uid).on('value', (snap) => {
-          state.dataReady = true;
-          onData(snap.val());
-        }, (err) => onErr(err));
+        this._watchUser(user.uid, onErr);
       } else {
         onData(null);
       }
     });
+  },
+  _watchUser(uid, onErr) {
+    const base = 'users/' + uid;
+    this._db.ref(base).once('value').then((snap) => {
+      this._mirror = snap.val() || {};
+      if (!this._mirror.transactions || typeof this._mirror.transactions !== 'object') this._mirror.transactions = {};
+      if (!this._mirror.settings || typeof this._mirror.settings !== 'object') this._mirror.settings = {};
+      this._lastHash = JSON.stringify(this._mirror);
+      state.dataReady = true;
+      this._onData(JSON.parse(JSON.stringify(this._mirror)));
+      const txRef = this._db.ref(base + '/transactions');
+      txRef.on('child_added', (s) => { this._mirror.transactions[s.key] = s.val(); this._scheduleEmit(); });
+      txRef.on('child_changed', (s) => { this._mirror.transactions[s.key] = s.val(); this._scheduleEmit(); });
+      txRef.on('child_removed', (s) => { delete this._mirror.transactions[s.key]; this._scheduleEmit(); });
+      this._db.ref(base + '/settings').on('value', (s) => { this._mirror.settings = s.val() || {}; this._scheduleEmit(); });
+    }).catch((err) => onErr(err));
+  },
+  _scheduleEmit() {
+    if (this._emitTimer) clearTimeout(this._emitTimer);
+    this._emitTimer = setTimeout(() => {
+      this._emitTimer = null;
+      if (!this._mirror) return;
+      const h = JSON.stringify(this._mirror);
+      if (h === this._lastHash) return;
+      this._lastHash = h;
+      state.dataReady = true;
+      this._onData(JSON.parse(JSON.stringify(this._mirror)));
+    }, 250);
   },
   async addTransaction(tx) {
     return this._db.ref('users/' + this._uid + '/transactions').push(tx);

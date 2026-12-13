@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'tietkiem-v8';
+const CACHE_NAME = 'tietkiem-v9';
 const APP_SHELL = [
   './',
   './index.html',
@@ -10,17 +10,27 @@ const APP_SHELL = [
   './js/firebase-config.js',
   './js/app.js',
   './js/i18n.js',
+  './js/ui-settings.js',
+  './js/ui-widgets.js',
   './js/charts.js',
   './js/report.js',
   './js/ui.js',
   './js/main.js',
+  './fonts/be-vietnam-pro-400-vietnamese.woff2',
+  './fonts/be-vietnam-pro-400-latin.woff2',
+  './fonts/be-vietnam-pro-500-vietnamese.woff2',
+  './fonts/be-vietnam-pro-500-latin.woff2',
+  './fonts/be-vietnam-pro-600-vietnamese.woff2',
+  './fonts/be-vietnam-pro-600-latin.woff2',
+  './fonts/be-vietnam-pro-700-vietnamese.woff2',
+  './fonts/be-vietnam-pro-700-latin.woff2',
+  './fonts/be-vietnam-pro-800-vietnamese.woff2',
+  './fonts/be-vietnam-pro-800-latin.woff2',
   './icons/icon-192.png',
   './icons/icon-512.png'
 ];
 const CDN_PATTERNS = [
   /https:\/\/cdn\.jsdelivr\.net\//,
-  /https:\/\/fonts\.googleapis\.com\//,
-  /https:\/\/fonts\.gstatic\.com\//,
   /https:\/\/www\.gstatic\.com\/firebasejs\//
 ];
 
