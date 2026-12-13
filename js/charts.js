@@ -100,32 +100,36 @@ function yearEntries() {
   return sortedKeys(map, false).map((k) => ({ label: k, value: map[k].nap - map[k].rut }));
 }
 
+const chartRegistry = {};
+
 function buildBar(canvasId, entries) {
   const el = $id(canvasId);
   if (!el) return null;
-  return new Chart(el, {
+  if (chartRegistry[canvasId]) {
+    const existing = chartRegistry[canvasId];
+    existing.data = barDatasetFor(entries);
+    existing.update();
+    return existing;
+  }
+  const c = new Chart(el, {
     type: 'bar',
     data: barDatasetFor(entries),
     options: barOptions()
   });
+  chartRegistry[canvasId] = c;
+  return c;
 }
 
 function renderCharts() {
   if (typeof Chart === 'undefined') return;
-  if (chartWeek) chartWeek.destroy();
-  if (chartMonth) chartMonth.destroy();
-  if (chartYear) chartYear.destroy();
-  chartWeek = buildBar('chart-week', weekEntries(12));
-  chartMonth = buildBar('chart-month', monthEntries(12));
-  chartYear = buildBar('chart-year', yearEntries());
+  chartWeek = buildBar('chart-week', weekEntries(12)) || chartWeek;
+  chartMonth = buildBar('chart-month', monthEntries(12)) || chartMonth;
+  chartYear = buildBar('chart-year', yearEntries()) || chartYear;
 }
 
 function renderReportCharts() {
   if (typeof Chart === 'undefined') return;
-  if (chartWeekR) chartWeekR.destroy();
-  if (chartMonthR) chartMonthR.destroy();
-  if (chartYearR) chartYearR.destroy();
-  chartWeekR = buildBar('chart-week-r', weekEntries(12));
-  chartMonthR = buildBar('chart-month-r', monthEntries(12));
-  chartYearR = buildBar('chart-year-r', yearEntries());
+  chartWeekR = buildBar('chart-week-r', weekEntries(12)) || chartWeekR;
+  chartMonthR = buildBar('chart-month-r', monthEntries(12)) || chartMonthR;
+  chartYearR = buildBar('chart-year-r', yearEntries()) || chartYearR;
 }

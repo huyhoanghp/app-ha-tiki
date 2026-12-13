@@ -79,7 +79,7 @@
         </div>
       </div>
       <div class="header-right">
-        <button class="btn-icon hidden" id="btn-users" data-i18n-title="title.users" title="Quản lý người dùng">👥</button>
+        <button class="btn-icon hidden" id="btn-users" data-i18n-title="title.users" title="Quản lý người dùng">👥<span class="badge-dot hidden" id="users-badge"></span></button>
         <button class="btn-icon" id="btn-settings" data-i18n-title="title.settings" title="Cài đặt">⚙️</button>
         <button class="btn-icon" id="btn-logout" data-i18n-title="title.logout" title="Đăng xuất">🚪</button>
       </div>
@@ -99,7 +99,10 @@
       <div class="hero">
         <div class="hero-left">
           <div class="hero-label" data-i18n="hero.label">💎 TỔNG TIỀN TIẾT KIỆM</div>
-          <div class="hero-amount" id="hero-total">0 ₫</div>
+          <div class="hero-amount-row">
+            <span class="hero-pig" id="hero-pig">🐷</span>
+            <div class="hero-amount" id="hero-total">0 ₫</div>
+          </div>
           <div class="hero-sub" id="hero-week"></div>
         </div>
         <div class="hero-actions">
@@ -307,6 +310,7 @@
           <button type="button" data-v="light" data-i18n="mode.light">☀️ Sáng</button>
           <button type="button" data-v="dark" data-i18n="mode.dark">🌙 Tối</button>
         </div>
+        <div class="mode-now" id="mode-now"></div>
       </div>
       <div class="field">
         <span class="st-label" data-i18n="settings.style">Kiểu giao diện</span>
@@ -431,6 +435,8 @@
     </div>
   </div>
 </div>
+
+<div id="offline-banner" class="offline-banner hidden"></div>
 
 <div id="update-banner" class="update-banner hidden">
   <span data-i18n="update.text">🔄 Có phiên bản mới của app</span>

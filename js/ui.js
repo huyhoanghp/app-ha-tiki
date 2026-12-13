@@ -19,8 +19,14 @@ function applyTheme(theme, save) {
     if (save) localStorage.setItem(THEME_KEY, t);
     else localStorage.removeItem(THEME_KEY);
   } catch (e) {}
+  updateModeNow();
   if (typeof renderCharts === 'function' && state.user) renderCharts();
   if (typeof renderReportCharts === 'function' && state.user && $id('tab-baocao').classList.contains('active')) renderReportCharts();
+}
+
+function updateModeNow() {
+  const mn = $id('mode-now');
+  if (mn) mn.textContent = t('settings.modeNow', { mode: isDarkTheme() ? t('mode.dark') : t('mode.light') });
 }
 
 function initTheme() {
@@ -487,6 +493,10 @@ function renderAll() {
   }
   app.classList.remove('hidden');
   $id('header-owner').textContent = state.settings.owner;
+  if (!state.dataLoaded) {
+    renderSkeleton();
+    return;
+  }
   renderHero();
   renderStatCards();
   renderTrends();
@@ -497,9 +507,62 @@ function renderAll() {
   if ($id('tab-dashboard').classList.contains('active')) renderCharts();
 }
 
+function renderSkeleton() {
+  const cards = $id('stat-cards');
+  const trends = $id('trend-cards');
+  if (cards) {
+    cards.innerHTML = Array(6).fill(0).map(() =>
+      '<div class="skel-card"><div class="skel-line w40"></div><div class="skel-line big"></div><div class="skel-line w60"></div></div>'
+    ).join('');
+  }
+  if (trends) {
+    trends.innerHTML = Array(3).fill(0).map(() =>
+      '<div class="skel-card"><div class="skel-line w60"></div><div class="skel-line big"></div><div class="skel-line w40"></div></div>'
+    ).join('');
+  }
+  $id('empty-banner').classList.add('hidden');
+  $id('hero-total').textContent = '•••';
+}
+
+let heroPrev = 0;
+let heroAnimToken = 0;
+
+function animateHeroTotal(from, to) {
+  const el = $id('hero-total');
+  if (!el) return;
+  const token = ++heroAnimToken;
+  if (from === to) { el.textContent = fmtVND(to); return; }
+  const start = performance.now();
+  const dur = 650;
+  const step = (now) => {
+    if (token !== heroAnimToken) return;
+    const p = Math.min(1, (now - start) / dur);
+    const eased = 1 - Math.pow(1 - p, 3);
+    el.textContent = fmtVND(from + (to - from) * eased);
+    if (p < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+function pigSizeFor(total) {
+  if (total >= 20000000) return '2.8rem';
+  if (total >= 10000000) return '2.4rem';
+  if (total >= 5000000) return '2rem';
+  if (total >= 1000000) return '1.8rem';
+  return '1.6rem';
+}
+
 function renderHero() {
   const s = computeStats();
-  $id('hero-total').textContent = fmtVND(s.total);
+  animateHeroTotal(heroPrev, s.total);
+  heroPrev = s.total;
+  const pig = $id('hero-pig');
+  if (pig && pig.style.fontSize !== pigSizeFor(s.total)) {
+    pig.style.fontSize = pigSizeFor(s.total);
+    pig.classList.remove('pig-happy');
+    void pig.offsetWidth;
+    pig.classList.add('pig-happy');
+  }
   $id('hero-week').textContent = t('hero.week', { w: s.weekInCycle, c: s.cycleWeeks, d: fmtDateVN(state.settings.startDate) });
 }
 
@@ -734,6 +797,7 @@ function syncSettingsUI() {
   segSet('seg-style', s.uiStyle || 'classic');
   segSet('seg-font', String(s.fontScale || 1));
   segSet('seg-lang', currentLang());
+  updateModeNow();
 }
 
 function fillAppInfo() {
@@ -851,6 +915,7 @@ async function checkApprovalThenEnter() {
     state.accessGranted = true;
     if (isFirebase) toast(t('toast.welcome', { email: state.user.email || '' }));
     renderAll();
+    refreshUsersBadge();
   } catch (e) {
     state.accessGranted = true;
     renderAll();
@@ -917,6 +982,21 @@ async function submitSignup(e) {
     btn.disabled = false;
     btn.textContent = t('btn.signup');
   }
+}
+
+async function refreshUsersBadge() {
+  const badge = $id('users-badge');
+  if (!badge) return;
+  if (!isFirebase || !state.user || state.user.email !== ADMIN_EMAIL) {
+    badge.classList.add('hidden');
+    return;
+  }
+  try {
+    const all = await store.listApprovals();
+    const n = Object.values(all).filter((a) => a && a.status === 'pending').length;
+    badge.textContent = n > 9 ? '9+' : String(n);
+    badge.classList.toggle('hidden', n === 0);
+  } catch (e) {}
 }
 
 async function renderUsersTable() {
@@ -1088,7 +1168,11 @@ function bindUI() {
 
   $id('f-type').addEventListener('combochange', renderDetailTable);
   ['f-from', 'f-to'].forEach((id) => $id(id).addEventListener('datechange', renderDetailTable));
-  $id('f-search').addEventListener('input', renderDetailTable);
+  let searchTimer = null;
+  $id('f-search').addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(renderDetailTable, 180);
+  });
   $id('f-clear').addEventListener('click', () => {
     setCombo('f-type', '', '');
     setDateField($id('f-from'), '');
@@ -1148,6 +1232,7 @@ function bindUI() {
         $id('pending-screen').classList.add('hidden');
         state.accessGranted = true;
         renderAll();
+        refreshUsersBadge();
       } else if (ap && ap.status === 'denied') {
         showPendingScreen('denied');
       } else {
@@ -1166,7 +1251,7 @@ function bindUI() {
     await renderUsersTable();
   });
   $id('users-close').addEventListener('click', () => $id('modal-users').classList.add('hidden'));
-  $id('users-refresh').addEventListener('click', renderUsersTable);
+  $id('users-refresh').addEventListener('click', async () => { await renderUsersTable(); refreshUsersBadge(); });
   $id('modal-users').addEventListener('click', (e) => { if (e.target === $id('modal-users')) $id('modal-users').classList.add('hidden'); });
   $id('users-table').addEventListener('click', async (e) => {
     const ap = e.target.closest('[data-approve]');
@@ -1176,11 +1261,13 @@ function bindUI() {
         await store.setApprovalStatus(ap.dataset.approve, 'approved');
         toast(t('toast.userApproved'));
         renderUsersTable();
+        refreshUsersBadge();
       }
       if (dn) {
         await store.setApprovalStatus(dn.dataset.deny, 'denied');
         toast(t('toast.userDenied'));
         renderUsersTable();
+        refreshUsersBadge();
       }
     } catch (err) {
       toast(t('toast.error', { msg: err.message }));

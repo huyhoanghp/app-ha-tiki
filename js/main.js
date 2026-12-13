@@ -77,6 +77,30 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.
 const SESSION_KEY = 'tk_last_active';
 const SESSION_TIMEOUT = 5 * 60 * 1000;
 
+let offlineTimer = null;
+let offlineShown = false;
+
+function setOfflineBanner(offline) {
+  const b = document.getElementById('offline-banner');
+  if (!b) return;
+  if (offline) {
+    clearTimeout(offlineTimer);
+    offlineShown = true;
+    b.textContent = t('offline.text');
+    b.classList.remove('hidden', 'ok');
+  } else if (offlineShown) {
+    clearTimeout(offlineTimer);
+    offlineShown = false;
+    b.textContent = t('offline.reconnect');
+    b.classList.add('ok');
+    b.classList.remove('hidden');
+    offlineTimer = setTimeout(() => b.classList.add('hidden'), 2500);
+  }
+}
+
+window.addEventListener('offline', () => setOfflineBanner(true));
+window.addEventListener('online', () => setOfflineBanner(false));
+
 function touchSession() {
   try { localStorage.setItem(SESSION_KEY, String(Date.now())); } catch (e) {}
 }
@@ -117,4 +141,17 @@ function initSessionGuard() {
 document.addEventListener('DOMContentLoaded', () => {
   initApp();
   initSessionGuard();
+  if (isFirebase) {
+    try {
+      let hadConn = false;
+      firebase.database().ref('.info/connected').on('value', (snap) => {
+        if (snap.val()) {
+          hadConn = true;
+          setOfflineBanner(false);
+        } else if (hadConn) {
+          setOfflineBanner(true);
+        }
+      });
+    } catch (e) {}
+  }
 });
