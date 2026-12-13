@@ -8,8 +8,65 @@
 })();
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  let updateClicked = false;
+
+  function showUpdateBanner() {
+    const b = document.getElementById('update-banner');
+    if (b) b.classList.remove('hidden');
+  }
+
+  function initUpdateCheck() {
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (updateClicked) location.reload();
+    });
+
+    const handleReg = (reg) => {
+      if (!reg) return;
+      if (reg.waiting && navigator.serviceWorker.controller) showUpdateBanner();
+      reg.addEventListener('updatefound', () => {
+        const nw = reg.installing;
+        if (!nw) return;
+        nw.addEventListener('statechange', () => {
+          if (nw.state === 'installed' && navigator.serviceWorker.controller) showUpdateBanner();
+        });
+      });
+    };
+
+    navigator.serviceWorker.register('sw.js').then(handleReg).catch(() => {});
+
+    const checkUpdate = () => {
+      navigator.serviceWorker.getRegistration().then((reg) => {
+        if (reg) reg.update().catch(() => {});
+      }).catch(() => {});
+    };
+    setInterval(checkUpdate, 60000);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) checkUpdate();
+    });
+  }
+
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js').catch(() => {});
+    initUpdateCheck();
+  });
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const btn = document.getElementById('btn-update');
+    const btnClose = document.getElementById('btn-update-close');
+    if (btn) {
+      btn.addEventListener('click', () => {
+        updateClicked = true;
+        navigator.serviceWorker.getRegistration().then((reg) => {
+          if (reg && reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+          else location.reload();
+        }).catch(() => location.reload());
+      });
+    }
+    if (btnClose) {
+      btnClose.addEventListener('click', () => {
+        const b = document.getElementById('update-banner');
+        if (b) b.classList.add('hidden');
+      });
+    }
   });
 }
 
