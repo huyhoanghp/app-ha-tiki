@@ -76,6 +76,10 @@
 | 8 | **Đa user — mỗi user 1 CSDL riêng biệt** + màn đăng ký có duyệt + admin panel 👥 | 5 | ✅ |
 | 9 | **Vuốt trên app không tự refresh** (chặn pull-to-refresh bằng `overscroll-behavior: none`) | 5 | ✅ |
 | 10 | **Thông báo phiên bản mới** — banner vàng "🔄 Có phiên bản mới" + nút Cập nhật (SW waiting + SKIP_WAITING) | 5 | ✅ |
+| 11 | **Đưa cài đặt sáng/tối vào mục Cài đặt** (bỏ nút 🌙 trên header) | 5 | ✅ |
+| 12 | **Cài đặt ngôn ngữ Việt/Anh** + kích thước chữ 5 mức (90→140%) | 5 | ✅ |
+| 13 | **6 kiểu style giao diện** với bảng màu riêng để ND lựa chọn | 5 | ✅ |
+| 14 | **Thông tin ứng dụng trong Cài đặt** (phiên bản, ngày cập nhật, tài khoản, kiểm tra bản mới) | 5 | ✅ |
 
 ## A7. Giao diện & PWA
 
@@ -330,6 +334,37 @@ reload → cache `tietkiem-v6` active, `v5` bị dọn, banner ẩn · smoke log
 
 **Lưu ý:** với người đang dùng bản cũ (v4), lần mở app kế tiếp sau deploy này sẽ thấy banner vàng
 mời cập nhật — bấm 1 nút là xong.
+
+## C10. Bổ sung giữa phiên: Cài đặt giao diện hoàn chỉnh + đa ngôn ngữ
+
+**Yêu cầu ND:** (1) đưa cài đặt sáng/tối vào mục Cài đặt; (2) thêm ngôn ngữ Việt/Anh + font chữ 5 mức;
+(3) thêm nhiều style giao diện (tối thiểu 5); (4) hiển thị thông tin ứng dụng trong Cài đặt.
+
+### Đã làm
+
+| Hạng mục | Chi tiết |
+|---|---|
+| 🎨 Sáng/Tối | Bỏ nút 🌙 header → segmented control trong ⚙️ Cài đặt, áp dụng tức thì + lưu Firebase (`settings.theme`) |
+| 🖌️ 6 style | `classic` (xanh lá) · `ocean` (đại dương) · `sunset` (hoàng hôn) · `violet` (tím lavender) · `rose` (hồng) · `teal` (xanh ngọc) — mỗi style định nghĩa ~20 biến CSS cho cả light + dark (header/hero/login gradient, thead, tag, bg tint...), chọn qua swatch grid |
+| 🔤 Font 5 mức | `--font-scale` 0.9/1/1.1/1.25/1.4 → `html { font-size: calc(16px * scale) }`; TOÀN BỘ `font-size` trong style.css đổi px→rem; chart tick font scale theo; segmented A 90→140 |
+| 🌐 Việt/Anh | `js/i18n.js` mới: từ điển ~200 key vi+en, `t(key, params)` + `applyI18n()` (data-i18n / -ph / -title / -html); mọi chuỗi tĩnh trong HTML + mọi chuỗi động (toast, confirm, bảng báo cáo, XLSX, CSV, email, PIN, users table, lỗi auth...) qua `t()`; định dạng số theo locale (6.392.000 ₫ ↔ 6,392,000 ₫); lịch (thứ, "Tháng m/y") dịch theo |
+| ℹ️ App info | Section "Thông tin ứng dụng": tên, phiên bản 5.3, ngày cập nhật, tài khoản, CSDL (Firebase per-user / demo), link hướng dẫn, nút **🔄 Kiểm tra bản mới** (gọi `reg.update()`, toast nếu đã là bản mới) |
+| Lưu trữ | `settings.lang / fontScale / uiStyle / theme` lưu Firebase theo user + localStorage (`tk_lang`, `tk_fontscale`, `tk_uistyle`, `tk_theme`) chống nháy khi mở app; `normalizeData` fallback localStorage nếu tài khoản chưa có key |
+
+### Bài học kỹ thuật
+
+- **Bug applyI18n xóa form control**: đặt `data-i18n` trên `<label>`/`.field` có input con → `textContent`
+  replace wipe cả input → bindUI crash (`tx-denom` null). Fix: text trong span riêng (`<span data-i18n>`)
+  + applyI18n bỏ qua phần tử có `children.length > 0`.
+- **Chuỗi tĩnh không cập nhật sau login**: settings load từ Firebase sau khi initI18n → phải gọi
+  `applyI18n()` trong `handleData` + `normalizeData` fallback localStorage; `applyLang` tự gọi `renderAll()`.
+- `submitSettings` phải giữ nguyên `lang/fontScale/uiStyle/theme` (form chỉ chứa owner/dates/sources).
+
+### Kiểm thử (Playwright — 26/26 PASS, 0 console error)
+
+nút 🌙 biến mất · 6 swatch · 5 mức font · 2 ngôn ngữ · version 5.3 hiển thị · dark/ocean/1.25/en áp dụng
+tức thì · **persist qua reload** (cả 4 pref) · hero đổi format số theo ngôn ngữ · CRUD regression nạp 10k
+→ +6.402.000 → xóa → về đúng 6.392.000 ₫ · trả về vi/light/classic/100% · SW bump `tietkiem-v6`.
 
 
 # 📌 PHẦN D — GHI CHÚ KỸ THUẬT & QUY ƯỢC
