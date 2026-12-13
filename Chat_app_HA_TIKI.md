@@ -74,6 +74,8 @@
 | 6 | Nút đăng nhập nhanh: "👆 Đăng nhập nhanh (sinh trắc / PIN)" | 5 | ✅ |
 | 7 | **Tự động đăng xuất khi rời app > 5 phút** (chọn phương án "rời app" sau khi CoDev hỏi lại) | 5 | ✅ |
 | 8 | **Đa user — mỗi user 1 CSDL riêng biệt** + màn đăng ký có duyệt + admin panel 👥 | 5 | ✅ |
+| 9 | **Vuốt trên app không tự refresh** (chặn pull-to-refresh bằng `overscroll-behavior: none`) | 5 | ✅ |
+| 10 | **Thông báo phiên bản mới** — banner vàng "🔄 Có phiên bản mới" + nút Cập nhật (SW waiting + SKIP_WAITING) | 5 | ✅ |
 
 ## A7. Giao diện & PWA
 
@@ -307,6 +309,27 @@ root = chỉ `huyhoanghp@gmail.com` (admin).
 1. **Người mới tự đăng ký** ở màn login (📝 Đăng ký tài khoản mới) → chờ.
 2. **ND đăng nhập** `huyhoanghp@gmail.com` → bấm **👥** → ✅ Duyệt (hoặc ❌ Từ chối).
 3. Người được duyệt đăng nhập lại → CSDL riêng trống → tự bấm "Khởi tạo dữ liệu kiểm kê" nếu muốn.
+
+## C9. Bổ sung giữa phiên: Chặn vuốt-refresh + thông báo phiên bản mới
+
+**Yêu cầu ND:** (1) thao tác vuốt trên app không gây refresh; (2) khi có phiên bản mới thì hiện thông báo để ND cập nhật.
+
+**Cách làm:**
+- **Chặn pull-to-refresh**: `html, body { overscroll-behavior: none }` — Chrome Android bỏ hẳn
+  cử chỉ kéo-xuống-để-tải-lại, vuốt nhầm đầu trang không còn reload app (không ảnh hưởng cuộn nội dung).
+- **Banner phiên bản mới** (`#update-banner`, nền vàng, đỉnh màn hình):
+  - `sw.js` bỏ auto `skipWaiting` khi install → SW mới ở trạng thái **waiting**;
+  - `main.js` kiểm tra `reg.waiting` / sự kiện `updatefound` → hiện banner "🔄 Có phiên bản mới của app";
+  - kiểm tra cập nhật: khi mở app + mỗi 60s + mỗi lần quay lại app (visibilitychange → `reg.update()`);
+  - bấm **Cập nhật** → gửi `SKIP_WAITING` → SW mới kích hoạt → tự reload 1 lần (có guard chống lặp);
+  - nút ✕ đóng banner tạm thời (sẽ hiện lại ở lần kiểm tra kế tiếp khi vẫn còn SW waiting).
+
+**Kiểm thử (Playwright — ALL PASS):** SW active · banner ẩn lúc đầu · `overscroll-behavior-y: none`
+áp dụng đúng · giả lập bản mới (bump sw.js v5→v6 + `reg.update()`) → **banner hiện** · bấm Cập nhật →
+reload → cache `tietkiem-v6` active, `v5` bị dọn, banner ẩn · smoke login owner → 6.392.000 ₫ · 0 console error.
+
+**Lưu ý:** với người đang dùng bản cũ (v4), lần mở app kế tiếp sau deploy này sẽ thấy banner vàng
+mời cập nhật — bấm 1 nút là xong.
 
 
 # 📌 PHẦN D — GHI CHÚ KỸ THUẬT & QUY ƯỢC
