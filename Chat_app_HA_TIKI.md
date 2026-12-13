@@ -80,6 +80,11 @@
 | 12 | **Cài đặt ngôn ngữ Việt/Anh** + kích thước chữ 5 mức (90→140%) | 5 | ✅ |
 | 13 | **6 kiểu style giao diện** với bảng màu riêng để ND lựa chọn | 5 | ✅ |
 | 14 | **Thông tin ứng dụng trong Cài đặt** (phiên bản, ngày cập nhật, tài khoản, kiểm tra bản mới) | 5 | ✅ |
+| 15 | **Mục tiêu tiết kiệm** - đặt mục tiêu, thanh tiến độ %, dự báo ngày đạt, pháo giấy khi đạt | 5 | ✅ |
+| 16 | **Phân tích nguồn tiền & mục đích chi** - 2 biểu đồ tròn (donut) + top 5 trong tab Báo cáo | 5 | ✅ |
+| 17 | **Lịch tiết kiệm dạng heatmap** - xem theo tháng, ô ngày nạp/rút/cả hai, vòng vàng ngày hôm nay | 5 | ✅ |
+| 18 | **Sao lưu & phục hồi** - xuất toàn bộ dữ liệu ra file JSON, nhập lại từ file (thay thế dữ liệu) | 5 | ✅ |
+| 19 | **Khóa app** - tắt rồi mở lại app phải xác nhận PIN / sinh trắc học | 5 | ✅ |
 
 ## A7. Giao diện & PWA
 
@@ -417,3 +422,49 @@ tức thì · **persist qua reload** (cả 4 pref) · hero đổi format số th
 ---
 
 *(Phiên 5 đang thực hiện — cập nhật tiếp bên dưới)*
+
+---
+
+## C11. Giai đoạn 2 - 5 tính năng mới (ND duyệt nâng cấp 3 giai đoạn)
+
+**Bối cảnh:** Sau khi CoDev audit + báo cáo kế hoạch nâng cấp (10 vấn đề, 5 tính năng, tối ưu, làm đẹp), ND chọn duyệt cả 3 giai đoạn (không có tính năng bonus "Nhắc thông minh").
+
+**Cam kết:** `5f7ad49` (feat gd2) — sau `d062588` (feat gd1).
+
+### 1. Mục tiêu tiết kiệm (Cài đặt → Mục tiêu)
+- Card mục tiêu: tên, số tiền mục tiêu, thanh tiến độ %, đã/nên ("còn X nữa").
+- **Dự báo ngày đạt**: dựa tốc độ tiết kiệm trung bình (tổng nạp - rút / số tuần từ giao dịch đầu).
+- Đạt mục tiêu → 🏆 + **pháo giấy confetti** (54 mảnh, animation CSS, tự ẩn).
+- Lưu trong `settings.goals` (đồng bộ Firebase), xóa có xác nhận.
+
+### 2. Phân tích nguồn tiền & mục đích chi (tab Báo cáo)
+- 2 biểu đồ tròn (donut Chart.js, cutout 58%): nạp theo nguồn tiền, rút theo mục đích chi.
+- Top 5 dưới mỗi biểu đồ: tên + số tiền + %.
+- Màu theo CSS vars (đổi theme đổi màu), tái sử dụng chart instance (không rò rỉ).
+
+### 3. Lịch tiết kiệm dạng heatmap (Dashboard)
+- Lưới 7 cột x ngày trong tháng, điều hướng tháng trước/sau.
+- Ô xanh = có nạp, hồng = có rút, chéo = cả hai, vòng vàng = hôm nay.
+- Tooltip: số tiền nạp/rút từng ngày.
+
+### 4. Sao lưu & phục hồi (Cài đặt)
+- **Xuất**: file JSON `tietkiem-backup-ngaygio.json` — { app:'tietkiem', version, account, settings, transactions }.
+- **Nhập**: chọn file → xác nhận (thay thế toàn bộ) → ghi lại Firebase (transactions + settings).
+
+### 5. Khóa app (Cài đặt)
+- Bật → đặt PIN 4-6 số (xác nhận 2 lần) → lưu tại máy (localStorage).
+- Rời app (tab ẩn) quá 2 giây → quay lại hiện **màn hình khóa**: sinh trắc (WebAuthn nếu đã đăng ký) hoặc PIN.
+- Đăng nhập mới trong phiên không bị khóa lại.
+
+### Fix kỹ thuật kèm theo
+- **Z-index**: modal 160 > khóa app 150 (trước đây PIN modal bị màn hình khóa che → không thể nhập), toast 200, confetti 300.
+- Test Playwright **26/26 PASS** (S1-S26: mục tiêu CRUD + confetti + dự báo, heatmap + điều hướng, donut + top 5, backup export nội dung, khóa: bật/PIN/khóa/sai PIN/tắt, dữ liệu gốc 6.392.000 ₫ nguyên vẹn, 0 console error).
+- APP_VERSION → **5.5**, SW → `tietkiem-v8`.
+
+### Bài học ghi nhớ
+- Ngưỡng khóa 2 giây: test giả lập visibilitychange phải chờ > 2s giữa hidden→visible, nếu không lock không kích hoạt (test fail 3 lần do thiếu wait, không phải bug app).
+- `Object.defineProperty(document, 'hidden', ...)` + dispatchEvent để giả lập khóa app trong test.
+
+---
+
+*(Giai đoạn 3 - tối ưu sâu, đang chờ thực hiện: Firebase child listeners, tách module ui.js, tự host font, test vào repo)*
