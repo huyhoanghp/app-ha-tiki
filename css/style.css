@@ -711,14 +711,18 @@ tfoot th { background: var(--thead-bg); color: var(--green-dark); }
 .hm-dot.hm-none { background: var(--ghost-bg); border: 1px solid var(--border); }
 
 /* ============ ANALYSIS ============ */
-.ana-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.ana-box { background: var(--ghost-bg); border-radius: 12px; padding: 12px; }
+.ana-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.ana-box { min-width: 0; background: var(--ghost-bg); border-radius: 12px; padding: 12px; }
 .ana-box h3 { font-size: 0.8438rem; font-weight: 700; color: var(--text); margin-bottom: 8px; text-align: center; }
 .ana-dough { position: relative; height: 190px; }
+.ana-dough canvas { max-width: 100%; }
 .ana-top { margin-top: 10px; display: grid; gap: 6px; }
 .ana-row { display: flex; justify-content: space-between; gap: 8px; font-size: 0.7188rem; }
 .ana-name { color: var(--muted); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ana-val { color: var(--text); font-weight: 700; white-space: nowrap; }
+@media (min-width: 620px) {
+  .ana-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
 
 /* ============ BACKUP ROW ============ */
 .backup-row { display: flex; gap: 10px; flex-wrap: wrap; }

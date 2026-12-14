@@ -15,7 +15,7 @@ const DEFAULT_SETTINGS = {
   purposes: ['Mua sắm', 'Chi tiêu cá nhân', 'Quà tặng', 'Khác']
 };
 
-const APP_VERSION = '5.6';
+const APP_VERSION = '5.7';
 const APP_UPDATED = '13/12/2026';
 
 const INVENTORY = [
@@ -301,6 +301,12 @@ function normalizeData(data) {
 }
 
 function handleData(data) {
+  if (!data) {
+    state.dataLoaded = false;
+    state.transactions = [];
+    state.settings = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
+    return;
+  }
   const n = normalizeData(data);
   const firstLoad = !state.dataLoaded;
   state.settings = n.settings;

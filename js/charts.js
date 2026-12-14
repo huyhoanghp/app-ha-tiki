@@ -53,7 +53,18 @@ function barDatasetFor(entries) {
   };
 }
 
-function barOptions() {
+function yStepFor(vals) {
+  const max = Math.max(...vals, 0);
+  const min = Math.min(...vals, 0);
+  const span = Math.max(max - min, 1);
+  const steps = [50000, 100000, 200000, 250000, 500000, 1000000, 2000000, 2500000, 5000000, 10000000, 20000000, 50000000, 100000000];
+  return steps.find((s) => span / s <= 5.5) || 200000000;
+}
+
+function barOptions(entries) {
+  const vals = (entries || []).map((e) => e.value);
+  const hasNeg = vals.some((v) => v < 0);
+  const yStep = yStepFor(vals);
   return {
     responsive: true,
     maintainAspectRatio: false,
@@ -70,11 +81,16 @@ function barOptions() {
       }
     },
     scales: {
-      x: { grid: { display: false }, ticks: { font: { size: chartFontSize() }, color: isDarkTheme() ? '#93a5b8' : '#4b5563' } },
+      x: {
+        grid: { display: false },
+        ticks: { autoSkip: true, maxRotation: 0, font: { size: chartFontSize() }, color: isDarkTheme() ? '#93a5b8' : '#4b5563' }
+      },
       y: {
         beginAtZero: true,
+        bounds: hasNeg ? 'data' : 'ticks',
+        grace: hasNeg ? 0 : '8%',
         grid: { color: isDarkTheme() ? 'rgba(255,255,255,.08)' : 'rgba(0,0,0,.05)' },
-        ticks: { callback: (v) => fmtCompact(v), font: { size: chartFontSize() }, color: isDarkTheme() ? '#93a5b8' : '#4b5563' }
+        ticks: { stepSize: yStep, callback: (v) => fmtCompact(v), font: { size: chartFontSize() }, color: isDarkTheme() ? '#93a5b8' : '#4b5563' }
       }
     }
   };
@@ -108,13 +124,14 @@ function buildBar(canvasId, entries) {
   if (chartRegistry[canvasId]) {
     const existing = chartRegistry[canvasId];
     existing.data = barDatasetFor(entries);
+    existing.options = barOptions(entries);
     existing.update();
     return existing;
   }
   const c = new Chart(el, {
     type: 'bar',
     data: barDatasetFor(entries),
-    options: barOptions()
+    options: barOptions(entries)
   });
   chartRegistry[canvasId] = c;
   return c;
