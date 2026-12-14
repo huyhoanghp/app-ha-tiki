@@ -1,4 +1,4 @@
-# 📝 NHẬT KÝ TƯƠNG TÁC — APP TIẾT KIỆM (App_HA_TIKI)
+﻿# 📝 NHẬT KÝ TƯƠNG TÁC — APP TIẾT KIỆM (App_HA_TIKI)
 
 > File này ghi lại toàn bộ nội dung trao đổi giữa Người Dùng (ND) và CoDev,
 > các quyết định kỹ thuật và báo cáo tiến độ của từng phiên làm việc.
@@ -514,5 +514,32 @@ tức thì · **persist qua reload** (cả 4 pref) · hero đổi format số th
 - Live: APP_VERSION 5.6, SW tietkiem-v9, font 200, ui-settings 200, hero 6.392.000 ₫, `document.fonts.check` = true.
 
 ---
+
+
+---
+
+## C13. Fix biểu đồ tab Báo cáo (ND báo "hiển thị chưa chuẩn")
+
+**Cam kết:** \6f4755e\ — APP_VERSION 5.7, SW \	ietkiem-v10\.
+
+### Triệu chứng
+- 2 biểu đồ tròn Phân tích **tràn ngang màn hình** (canvas kẹt 300px × 2 cột = 612px > 390px), donut "Mục đích chi" bị đẩy ra ngoài, xuất hiện scrollbar ngang.
+- Trục y biểu đồ cột có tick rác: \-1tr\ thừa, \950k\/\-50k\ lẻ tẻ, nhãn xoay chằng chịt.
+- Dashboard và Báo cáo có tick **khác nhau** dù cùng dữ liệu.
+
+### Nguyên nhân (3 lớp)
+1. \.ana-grid { 1fr 1fr }\ cố định + canvas có min-width nội tại 300px → grid không co được.
+2. \arOptions\ không kiểm soát \stepSize\/\ounds\ → Chart.js tự chọn tick xấu (đặc biệt khi có giá trị âm -50k tuần ăn sáng).
+3. **Gốc rễ sâu**: \watch()\ gọi \onData(null)\ khi chưa đăng nhập → \handleData(null)\ đặt \dataLoaded=true\ với dữ liệu rỗng → \enderAll\ từ \checkApprovalThenEnter\ tạo charts với **entries rỗng** (stepSize 50000, hasNeg=false) → registry-update sau đó chỉ thay \data\, **giữ nguyên options cũ** → dashboard charts lệch mãi.
+
+### Fix
+- CSS: \.ana-grid { minmax(0,1fr) }\ xếp dọc trên mobile, 2 cột từ 620px; \.ana-box { min-width: 0 }\; \.ana-dough canvas { max-width: 100% }\.
+- \yStepFor(vals)\: chọn step trục y theo độ lớn dữ liệu (50k → 100tr); có giá trị âm → \ounds:'data'\ + grace 0 (giữ cột đỏ -50k, bỏ tick -1tr); không âm → \ounds:'ticks'\ + grace 8%.
+- \uildBar\ registry-update: **refresh cả \options\** theo entries mới → charts tự lành dù tạo lúc rỗng.
+- \handleData(null)\: KHÔNG đánh dấu \dataLoaded\ — reset về trạng thái chưa tải.
+
+### Xác minh
+- Tick dashboard = tick báo cáo: tuần \[-50k, 2tr, 4tr, 6,4tr]\, tháng/năm \[0, 2tr, 4tr, 6tr, 8tr]\; 0px tràn ngang; donut 291px vừa khung.
+- Regression: test-gd1 **18/18 PASS** (gồm chart reuse + 0 console error).
 
 *(Phiên 5 hoàn thành toàn bộ 3 giai đoạn nâng cấp đã duyệt)*
