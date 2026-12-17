@@ -63,7 +63,7 @@ function renderReport() {
   $id('table-month').innerHTML = reportTable('month');
   $id('table-year').innerHTML = reportTable('year');
   renderAnalysis();
-  if ($id('tab-baocao').classList.contains('active') && typeof renderReportCharts === 'function') renderReportCharts();
+  if ($id('tab-phantich').classList.contains('active') && typeof renderReportCharts === 'function') renderReportCharts();
 }
 
 function analysisTop(map, total) {
@@ -94,7 +94,7 @@ function renderAnalysis() {
   const purTop = $id('ana-pur-top');
   if (srcTop) srcTop.innerHTML = analysisTop(napBy, napTotal);
   if (purTop) purTop.innerHTML = analysisTop(rutBy, rutTotal);
-  if (typeof buildDoughnut === 'function' && $id('tab-baocao').classList.contains('active')) {
+  if (typeof buildDoughnut === 'function' && $id('tab-phantich').classList.contains('active')) {
     buildDoughnut('chart-src', Object.keys(napBy), Object.values(napBy));
     buildDoughnut('chart-pur', Object.keys(rutBy), Object.values(rutBy));
   }
@@ -299,7 +299,7 @@ function xlsxAddChart(wb, ws, row, chart) {
 }
 
 async function exportXLSX() {
-  if (!$id('tab-baocao').classList.contains('active')) switchTab('baocao');
+  if (!$id('tab-phantich').classList.contains('active')) switchTab('phantich');
   const btn = $id('btn-xlsx');
   btn.disabled = true;
   btn.textContent = t('xlsx.loading');

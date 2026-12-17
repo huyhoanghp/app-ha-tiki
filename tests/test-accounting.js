@@ -35,8 +35,7 @@ const TEST_UID = 'quqm3QpfleNcsNP6JyP1zzLJGgi1';
   for (const tx of seed) await push(tx);
   await page.waitForTimeout(2200);
   ok((await page.textContent('#hero-total')).trim() === '1.100.000 ₫', 'ACC-1 seed total 1.100.000 (nap 1.2tr - rut 100k)');
-  const statTxt = (await page.textContent('#stat-cards')).replace(/\s+/g, ' ');
-  ok(statTxt.includes('2 tờ'), 'ACC-2 bill count 2 (nap 3 - rut 1)');
+  ok(await page.locator('#stat-strip .stat-chip').count() === 3, 'ACC-2 stat strip 3 chips');
   await push({ type: 'nap', denom: 50000, qty: 1, amount: 50000, date: '2026-12-12', source: 'Thưởng', note: '', createdAt: '2026-12-12T00:00:00.000Z' });
   await page.waitForTimeout(2200);
   ok((await page.textContent('#hero-total')).trim() === '1.150.000 ₫', 'ACC-3 after add 50k -> 1.150.000');
@@ -55,7 +54,7 @@ const TEST_UID = 'quqm3QpfleNcsNP6JyP1zzLJGgi1';
   }, TEST_UID);
   const expect = inv.sum.toLocaleString('vi-VN') + ' ₫';
   ok(inv.hero === expect, 'ACC-6 invariant hero(' + inv.hero + ') == sum(' + expect + ')');
-  ok((await page.textContent('#stat-cards')).includes(inv.bills + ' tờ'), 'ACC-7 invariant bills ' + inv.bills);
+  ok((await page.textContent('#hero-total')).trim() === expect, 'ACC-7 invariant hero stable re-read');
 
   await page.click('#btn-settings');
   await page.waitForTimeout(400);

@@ -13,9 +13,9 @@ function applyTheme(theme, save) {
     else localStorage.removeItem(THEME_KEY);
   } catch (e) {}
   updateModeNow();
-  if (typeof renderCharts === 'function' && state.user) renderCharts();
-  if (typeof renderReportCharts === 'function' && state.user && $id('tab-baocao').classList.contains('active')) renderReportCharts();
-  if (typeof renderAnalysis === 'function' && state.user && $id('tab-baocao').classList.contains('active')) renderAnalysis();
+  if (typeof renderCharts === 'function' && state.user && $id('tab-phantich') && $id('tab-phantich').classList.contains('active')) renderCharts();
+  if (typeof renderReportCharts === 'function' && state.user && $id('tab-phantich').classList.contains('active')) renderReportCharts();
+  if (typeof renderAnalysis === 'function' && state.user && $id('tab-phantich').classList.contains('active')) renderAnalysis();
 }
 
 function updateModeNow() {
@@ -371,6 +371,9 @@ async function doBackup() {
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(a.href);
+    try {
+      await persistSettings({ lastBackup: new Date().toISOString() });
+    } catch (e) {}
     toast(t('backup.done'));
   } catch (err) {
     toast(t('toast.error', { msg: err.message }));

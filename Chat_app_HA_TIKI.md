@@ -574,3 +574,63 @@ tức thì · **persist qua reload** (cả 4 pref) · hero đổi format số th
 ### Bài học
 - Test phải idempotent (wipe dữ liệu test user đầu mỗi run) — lần 1 chạy 2 lần bị cộng dồn dữ liệu.
 - Test sai kỳ vọng (bills = nạp − rút; sum sau xóa) ≠ bug app — bất biến kế toán ACC-6 giúp phân biệt ngay.
+
+---
+
+## C15. NÂNG CẤP LỚN - GĐ 1: Redesign UX toàn diện (theo Nang cap.md)
+
+**Bối cảnh:** ND duyệt wireframe GĐ 1 (Dashboard 6 khu vực A-F + bottom nav 5 mục + "Sắp xếp lại hoàn toàn").
+
+**Cam kết:** (feat gd1-redesign) — APP_VERSION **5.9**, SW `tietkiem-v12`.
+
+### Kiến trúc mới
+| Trước (v5.8) | Sau (v5.9) |
+|---|---|
+| 4 tabs: Dashboard / Nhập liệu / Chi tiết / Báo cáo | **Bottom nav 5 mục**: 🏠 Tổng quan / 🎯 Mục tiêu / ➕ FAB / 📊 Phân tích / 👤 Cá nhân |
+| Nhập: NẠP/RÚT → modal mệnh giá × số tờ | **FAB ➕ = Nhập nhanh**: gõ số tiền trực tiếp (tự phân rã mệnh giá); "Chi tiết" → modal cũ |
+| Chi tiết = tab riêng | Vào từ Tổng quan ("Lịch sử đầy đủ") hoặc Cá nhân (có nút ← back) |
+| Biểu đồ nằm ở Dashboard + Báo cáo | Gộp hết vào Phân tích (bỏ bộ 3 chart `-r` trùng lặp) |
+| Xóa giao dịch: confirm → mất luôn | **Thùng rác 30 ngày** (`/users/{uid}/trash`) + toast **Hoàn tác 6s** |
+
+### Dashboard Tổng quan (khu vực A-F theo wireframe)
+- **A Header**: avatar gradient (chữ cái đầu) + lời chào theo giờ + 🔔 thông báo (badge đỏ) + ⚙️ + 🚪.
+- **B Hero**: tổng tiền count-up + heo to dần theo tổng + tuần chu kỳ + **tiến độ mục tiêu ưu tiên** (hoặc CTA đặt mục tiêu đầu tiên).
+- **Stat strip 3 chip**: Tuần này / Tháng này (nạp−rút) / 🔥 Hành trình n ngày. *Không fake XP/Level* (chờ GĐ 2).
+- **C Carousel mục tiêu nổi bật**: cuộn ngang, sắp xếp (đạt xuống cuối, % giảm dần), bấm → tab Mục tiêu.
+- **D Quick actions 4 nút**: Nạp / Rút / Thêm mục tiêu / Lịch tiết kiệm.
+- **E Nhiệm vụ hôm nay**: ✅ đã nạp hôm nay / có giao dịch tuần này / đã backup <30 ngày (3 mục thật từ data, không fake).
+- **F Tóm tắt phân tích**: tuần/tháng + ▲▼ vs kỳ trước + "Xem phân tích chi tiết →" + Giao dịch hôm nay.
+- **Sidebar desktop ≥900px**: bottom nav biến thành rail dọc trái 190px, main/header/footer shift phải.
+
+### Tính năng mới
+1. **Nhập nhanh 2 chế độ** (1.5): NHANH gõ tiền (tự phân rã `decomposeQuick`: chia hết mệnh giá lớn nhất, không → denom=amount×1) + gợi ý "Lần trước" (localStorage theo uid, bấm dùng lại) + CHI TIẾT giữ nguyên mệnh giá×số tờ.
+2. **Thùng rác + Undo** (1.7): xóa → `/trash/{id}` (giữ `deletedAt`) → toast 6s nút Hoàn tác; **Cá nhân → Thùng rác**: phục hồi / xóa vĩnh viễn; `purgeOldTrash()` tự dọn >30 ngày mỗi lần đăng nhập. Rules cũ `/users/$uid` đã phủ `/trash` — không cần sửa.
+3. **Onboarding 5 bước** (1.6): user mới (0 giao dịch + `settings.onboarded=false`) → overlay 5 bước (chào / nhập nhanh / **tạo mục tiêu đầu tiên** / bảo mật / nạp ngay) + Bỏ qua; lưu `onboarded=true`.
+4. **Thông báo 🔔** (1.3): panel thật từ data — mục tiêu đã đạt, chuỗi tiết kiệm ≥2 ngày (`computeStreak`), backup >30 ngày, version mới.
+5. **Tab Cá nhân**: profile (avatar/name/email/hành trình) + menu Lịch sử / Thùng rác / Cài đặt / Hướng dẫn / Đăng xuất.
+6. **Mục tiêu tab**: quản lý đầy đủ (thêm/xóa) + Lịch nhiệt (heatmap chuyển từ dashboard vào đây).
+7. `lastBackup` (ISO) lưu khi export JSON → task/bell "đã backup gần đây".
+
+### Kỹ thuật
+- i18n: ~90 keys mới vi+en (nav/qa/task/quick/trash/bell/ob/me/ana/greet...); fix seg quick dùng class `.on` (không phải `.active`).
+- charts.js: `renderReportCharts()` giờ vẽ chart-week/month/year chính + alias `chartWeekR/MonthR/YearR` cho XLSX; các chỗ check `$id('tab-baocao')` → `tab-phantich`.
+- `renderSkeleton` mới cho stat-strip; `switchTab` toggle `.bnav` + render đúng từng tab; `renderHeader`/`renderMe` reset avatar khi logout.
+- Print CSS: `#tab-baocao` → `#tab-phantich`, ẩn `.bottom-nav`.
+
+### Test & kiểm chứng
+| Test | Kết quả |
+|---|---|
+| **test-gd1b (mới, 25 checks)** — nav 5 nút, FAB, nhập nhanh nạp/rút, gợi ý lần trước, undo toast 6s, thùng rác phục hồi, 4 tab, bell, onboarding bật+skip lưu cờ, 0 page error | **25/25 PASS** (user test) |
+| test-gd1 (sửa: stat-strip, phantich, chart-week) | **18/18 PASS** (owner, read-only) |
+| test-gd2 (sửa: muctieu tab cho goals+heatmap, phantich) | **26/26 PASS** (owner, goals có self-cleanup) |
+| test-accounting (sửa ACC-2/ACC-7 → stat-strip) | **12/12 PASS** (user test, tự wipe) |
+| Regression owner 8 checks (hero 6.392.000 ₫ / 10 tx / DB count sau khi chạy) | **8/8 PASS** — data thật nguyên vẹn |
+| Screenshots 390/360/1366 × tongquan/quick/muctieu/phantich/canhan/trash | Layout đúng, FAB nổi giữa, sidebar desktop ổn |
+
+### Vấn đề gặp phải
+- Test lần 1: wipe tx trước khi set `onboarded=true` → onboarding bật chặn click (race) → **bài học**: set cờ settings xong đợi sync rồi mới wipe (đã ghi vào tests/README).
+- Toast che bottom-nav 3s làm click fail trong test → test phải đợi toast ẩn (app OK — toast z-200 > nav z-120 là chủ đích).
+- `#stat-cards`/`#trend-cards` bị bỏ → renderSkeleton + 2 test cũ phải viết lại.
+
+### Chưa làm (chuyển GĐ 2)
+- Heo SVG thay emoji, XP/Level thật (Saving Game), Dream Board, Pockets/Chuyển hũ, Wrapped.

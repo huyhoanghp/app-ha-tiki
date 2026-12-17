@@ -12,11 +12,13 @@ const DEFAULT_SETTINGS = {
   uiStyle: 'classic',
   goals: [],
   sources: ['Kiểm kê đầu kỳ', 'Tiền lương', 'Thưởng', 'Tiết kiệm hàng tuần', 'Khác'],
-  purposes: ['Mua sắm', 'Chi tiêu cá nhân', 'Quà tặng', 'Khác']
+  purposes: ['Mua sắm', 'Chi tiêu cá nhân', 'Quà tặng', 'Khác'],
+  onboarded: false,
+  lastBackup: ''
 };
 
-const APP_VERSION = '5.8';
-const APP_UPDATED = '13/12/2026';
+const APP_VERSION = '5.9';
+const APP_UPDATED = '17/12/2026';
 
 const INVENTORY = [
   [500000, 4], [200000, 10], [100000, 12], [50000, 18], [20000, 12],
@@ -143,6 +145,45 @@ const MockStore = {
     delete data.transactions[id];
     this._write(data);
   },
+  async moveToTrash(id, tx) {
+    const data = this._read();
+    const entry = Object.assign({}, tx, { deletedAt: new Date().toISOString() });
+    if (!data.trash) data.trash = {};
+    data.trash[id] = entry;
+    delete data.transactions[id];
+    this._write(data);
+  },
+  async listTrash() {
+    const data = this._read();
+    return (data && data.trash) || {};
+  },
+  async restoreFromTrash(id) {
+    const data = this._read();
+    if (!data.trash || !data.trash[id]) return;
+    const copy = Object.assign({}, data.trash[id]);
+    delete copy.deletedAt;
+    data.transactions[id] = copy;
+    delete data.trash[id];
+    this._write(data);
+  },
+  async purgeTrash(id) {
+    const data = this._read();
+    if (data.trash) { delete data.trash[id]; this._write(data); }
+  },
+  async purgeOldTrash() {
+    const data = this._read();
+    if (!data.trash) return;
+    const cutoff = Date.now() - 30 * 86400000;
+    let changed = false;
+    for (const k of Object.keys(data.trash)) {
+      const t = data.trash[k];
+      if (t && t.deletedAt && new Date(t.deletedAt).getTime() < cutoff) {
+        delete data.trash[k];
+        changed = true;
+      }
+    }
+    if (changed) this._write(data);
+  },
   async saveSettings(settings) {
     const data = this._read() || { transactions: {} };
     data.settings = settings;
@@ -252,6 +293,40 @@ const FirebaseStore = {
   },
   async deleteTransaction(id) {
     return this._db.ref('users/' + this._uid + '/transactions/' + id).remove();
+  },
+  async moveToTrash(id, tx) {
+    const entry = Object.assign({}, tx, { deletedAt: new Date().toISOString() });
+    await this._db.ref('users/' + this._uid + '/trash/' + id).set(entry);
+    await this._db.ref('users/' + this._uid + '/transactions/' + id).remove();
+  },
+  async listTrash() {
+    const snap = await this._db.ref('users/' + this._uid + '/trash').once('value');
+    return snap.val() || {};
+  },
+  async restoreFromTrash(id) {
+    const snap = await this._db.ref('users/' + this._uid + '/trash/' + id).once('value');
+    const entry = snap.val();
+    if (!entry) return;
+    const copy = Object.assign({}, entry);
+    delete copy.deletedAt;
+    await this._db.ref('users/' + this._uid + '/transactions/' + id).set(copy);
+    await this._db.ref('users/' + this._uid + '/trash/' + id).remove();
+  },
+  async purgeTrash(id) {
+    await this._db.ref('users/' + this._uid + '/trash/' + id).remove();
+  },
+  async purgeOldTrash() {
+    try {
+      const snap = await this._db.ref('users/' + this._uid + '/trash').once('value');
+      const all = snap.val() || {};
+      const cutoff = Date.now() - 30 * 86400000;
+      for (const k of Object.keys(all)) {
+        const t = all[k];
+        if (t && t.deletedAt && new Date(t.deletedAt).getTime() < cutoff) {
+          await this._db.ref('users/' + this._uid + '/trash/' + k).remove();
+        }
+      }
+    } catch (e) {}
   },
   async saveSettings(settings) {
     return this._db.ref('users/' + this._uid + '/settings').set(settings);

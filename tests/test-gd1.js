@@ -30,12 +30,12 @@
     await page.waitForTimeout(400);
     // skeleton before data loads? data may load fast; check skeleton elements exist in CSS or already replaced
     const skelOrLoaded = await page.evaluate(() => {
-      const cards = document.getElementById('stat-cards');
-      return cards.children.length === 0 || cards.querySelector('.skel-card') !== null || cards.querySelector('.stat-card') !== null;
+      const strip = document.getElementById('stat-strip');
+      return strip.children.length === 0 || strip.querySelector('.skel-chip') !== null || strip.querySelector('.stat-chip') !== null;
     });
-    ok(skelOrLoaded, 'G1-S1 stat cards rendered (skeleton or data)');
+    ok(skelOrLoaded, 'G1-S1 stat strip rendered (skeleton or data)');
     await page.waitForTimeout(3500);
-    ok(await page.locator('#stat-cards .stat-card').count() === 6, 'G1-S2 6 stat cards after data load');
+    ok(await page.locator('#stat-strip .stat-chip').count() === 3, 'G1-S2 3 stat chips after data load');
     ok((await page.textContent('#hero-total')).trim() === '6.392.000 ₫', 'G1-S3 hero count-up final value');
 
     // pig exists + size matches threshold (6.392.000 -> 2rem)
@@ -71,22 +71,24 @@
     ok(await page.locator('#users-badge').isHidden(), 'G1-S10 badge hidden (0 pending)');
 
     // chart reuse: switch tab back & forth, no error, canvas has chart
-    await page.click('.tab[data-tab="baocao"]');
+    await page.click('.bnav[data-tab="phantich"]');
     await page.waitForTimeout(700);
-    await page.click('.tab[data-tab="dashboard"]');
+    await page.click('.bnav[data-tab="tongquan"]');
     await page.waitForTimeout(700);
-    await page.click('.tab[data-tab="baocao"]');
+    await page.click('.bnav[data-tab="phantich"]');
     await page.waitForTimeout(700);
     ok(errors.length === 0, 'G1-S11 tab switching with chart reuse - no errors');
     // chart data update works: bars present
     const chartAlive = await page.evaluate(() => {
-      const c = window.Chart ? window.Chart.getChart('chart-week-r') : null;
+      const c = window.Chart ? window.Chart.getChart('chart-week') : null;
       return !!(c && c.data && c.data.datasets.length);
     });
     ok(chartAlive, 'G1-S12 report chart instance alive');
 
     // debounce: type fast in search, table renders after pause
-    await page.click('.tab[data-tab="chitiet"]');
+    await page.click('.bnav[data-tab="canhan"]');
+    await page.waitForTimeout(300);
+    await page.click('#me-history');
     await page.waitForTimeout(400);
     await page.fill('#f-search', 'aaaa');
     await page.waitForTimeout(80);

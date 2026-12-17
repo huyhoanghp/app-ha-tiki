@@ -202,8 +202,9 @@ function renderCharts() {
 
 function renderReportCharts() {
   if (typeof Chart === 'undefined') return;
-  chartWeekR = buildBar('chart-week-r', weekEntries(12)) || chartWeekR;
-  chartMonthR = buildBar('chart-month-r', monthEntries(12)) || chartMonthR;
-  chartYearR = buildBar('chart-year-r', yearEntries()) || chartYearR;
+  renderCharts();
+  chartWeekR = chartWeek;
+  chartMonthR = chartMonth;
+  chartYearR = chartYear;
   if (typeof renderAnalysis === 'function') renderAnalysis();
 }

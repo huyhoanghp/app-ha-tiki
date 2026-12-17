@@ -29,6 +29,10 @@
     await page.click('#login-btn');
     await page.waitForTimeout(4000);
 
+    // goals now live on Muc tieu tab (GD1 redesign)
+    await page.click('.bnav[data-tab="muctieu"]');
+    await page.waitForTimeout(500);
+
     // pre-cleanup leftover goals from previous runs
     for (let i = 0; i < 5; i++) {
       const n = await page.locator('[data-goal-del]').count();
@@ -80,8 +84,8 @@
     const hmTitle = await page.textContent('#hm-title');
     ok(hmTitle.includes('12/2026') || hmTitle.includes('11/2026'), 'G2-S12 hm title: ' + hmTitle.trim());
 
-    // ===== ANALYSIS (baocao tab) =====
-    await page.click('.tab[data-tab="baocao"]');
+    // ===== ANALYSIS (phantich tab) =====
+    await page.click('.bnav[data-tab="phantich"]');
     await page.waitForTimeout(1000);
     const anaSrc = await page.textContent('#ana-src-top');
     ok(anaSrc.includes('Kiểm kê đầu kỳ'), 'G2-S13 source top: ' + anaSrc.slice(0, 60));
@@ -169,11 +173,13 @@
     await page.waitForTimeout(300);
 
     // verify data intact
-    await page.click('.tab[data-tab="dashboard"]');
+    await page.click('.bnav[data-tab="tongquan"]');
     await page.waitForTimeout(600);
     ok((await page.textContent('#hero-total')).trim() === '6.392.000 ₫', 'G2-S24 data intact');
 
     // cleanup test goal
+    await page.click('.bnav[data-tab="muctieu"]');
+    await page.waitForTimeout(500);
     const hasGoal = (await page.textContent('#goal-list')).includes('Mua xe đạp');
     if (hasGoal) {
       await page.locator('.goal-card', { hasText: 'Mua xe đạp' }).locator('[data-goal-del]').click();

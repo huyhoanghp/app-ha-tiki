@@ -21,8 +21,8 @@ function setCombo(id, value, label) {
 
 function comboItemsFor(id) {
   if (id === 'tx-denom') return DENOMS.map((d) => ({ value: String(d), label: fmtDenom(d) }));
-  if (id === 'tx-source') return (state.settings.sources || []).map((s) => ({ value: s, label: s }));
-  if (id === 'tx-purpose') return (state.settings.purposes || []).map((s) => ({ value: s, label: s }));
+  if (id === 'tx-source' || id === 'q-source') return (state.settings.sources || []).map((s) => ({ value: s, label: s }));
+  if (id === 'tx-purpose' || id === 'q-purpose') return (state.settings.purposes || []).map((s) => ({ value: s, label: s }));
   if (id === 'f-type') return [
     { value: '', label: t('combo.allTypes') },
     { value: 'nap', label: t('combo.nap') },
@@ -44,7 +44,7 @@ function openCombo(combo) {
     if (cur) input.value = cur.label;
   }
   const items = comboItemsFor(input.id);
-  const allowCustom = input.id === 'tx-source' || input.id === 'tx-purpose';
+  const allowCustom = input.id === 'tx-source' || input.id === 'tx-purpose' || input.id === 'q-source' || input.id === 'q-purpose';
   let html = items.map((it) =>
     `<div class="combo-item" data-v="${escHtml(it.value)}" data-l="${escHtml(it.label)}">${escHtml(it.label)}</div>`
   ).join('');
@@ -153,7 +153,7 @@ function renderAll() {
     return;
   }
   app.classList.remove('hidden');
-  $id('header-owner').textContent = state.settings.owner;
+  renderHeader();
   if (lockEnabled() && !window.__freshLogin && !window.__unlocked && !window.__lockShown) {
     window.__lockShown = true;
     showLockScreen();
@@ -163,28 +163,59 @@ function renderAll() {
     return;
   }
   renderHero();
-  renderStatCards();
-  renderTrends();
+  renderStatStrip();
+  renderAnaSum();
+  renderTasks();
+  renderGoalCarousel();
   renderGoals();
   renderHeatmap();
   $id('empty-banner').classList.toggle('hidden', state.transactions.length > 0);
   renderTodayList();
   renderDetailTable();
   renderReport();
-  if ($id('tab-dashboard').classList.contains('active')) renderCharts();
+  renderMe();
+  renderBellBadge();
+  if (!window.__obShown && shouldOnboard()) {
+    window.__obShown = true;
+    startOnboarding();
+  }
+}
+
+function renderHeader() {
+  const owner = state.settings.owner || (state.user && state.user.email) || '';
+  $id('header-owner').textContent = owner;
+  const h = new Date().getHours();
+  const greet = h < 12 ? t('greet.morning') : (h < 18 ? t('greet.afternoon') : t('greet.evening'));
+  const gl = $id('greet-line');
+  if (gl) gl.textContent = greet + (owner ? ', ' + owner.split(' ').slice(-2).join(' ') : '') + ' 👋';
+  const initial = owner ? owner.trim().charAt(0).toUpperCase() : '🐷';
+  const av = $id('user-avatar');
+  if (av && !av.dataset.set) {
+    av.textContent = initial;
+    av.dataset.set = '1';
+  }
+  const s = state.dataLoaded ? computeStats() : null;
+  const mj = $id('me-journey');
+  if (mj && s) mj.textContent = escHtml(t('greet.journey', { n: s.daysElapsed }));
+}
+
+function renderMe() {
+  const owner = state.settings.owner || '';
+  $id('me-name').textContent = owner;
+  $id('me-email').textContent = (state.user && state.user.email) || '';
+  $id('me-journey').textContent = t('greet.journey', { n: computeStats().daysElapsed }) + ' · ' + t('me.since', { date: fmtDateVN(state.settings.startDate), n: state.transactions.length });
+  const av = $id('me-avatar');
+  if (av && !av.dataset.set) {
+    av.textContent = owner ? owner.trim().charAt(0).toUpperCase() : '🐷';
+    av.dataset.set = '1';
+  }
 }
 
 function renderSkeleton() {
-  const cards = $id('stat-cards');
-  const trends = $id('trend-cards');
-  if (cards) {
-    cards.innerHTML = Array(6).fill(0).map(() =>
-      '<div class="skel-card"><div class="skel-line w40"></div><div class="skel-line big"></div><div class="skel-line w60"></div></div>'
-    ).join('');
-  }
-  if (trends) {
-    trends.innerHTML = Array(3).fill(0).map(() =>
-      '<div class="skel-card"><div class="skel-line w60"></div><div class="skel-line big"></div><div class="skel-line w40"></div></div>'
+  const strip = $id('stat-strip');
+  if (strip) {
+    strip.innerHTML = Array(3).fill(0).map(() =>
+      '<div class="stat-chip skel-chip"><div class="skel-line w40"></div><div class="skel-line big"></div></div>'
     ).join('');
   }
   $id('empty-banner').classList.add('hidden');
@@ -269,13 +300,24 @@ function renderDetailTable() {
 /* ================= TABS ================= */
 
 function switchTab(name) {
-  document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === name));
+  document.querySelectorAll('.bnav').forEach((b) => b.classList.toggle('active', b.dataset.tab === name));
   document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === 'tab-' + name));
-  if (name === 'dashboard') renderCharts();
-  if (name === 'baocao') {
+  if (name === 'tongquan') {
+    renderGoalCarousel();
+    renderStatStrip();
+    renderAnaSum();
+    renderTasks();
+  }
+  if (name === 'muctieu') {
+    renderGoals();
+    renderHeatmap();
+  }
+  if (name === 'phantich') {
     renderReport();
     if (typeof renderReportCharts === 'function') renderReportCharts();
   }
+  if (name === 'canhan') renderMe();
+  window.scrollTo({ top: 0 });
 }
 
 /* ================= TOAST & CONFIRM ================= */
@@ -284,8 +326,32 @@ function toast(msg) {
   const el = $id('toast');
   el.textContent = msg;
   el.classList.remove('hidden');
+  el.classList.remove('toast-action');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.add('hidden'), 3000);
+}
+
+let toastUndoCb = null;
+
+function toastAction(msg, btnLabel, cb, ms) {
+  const el = $id('toast');
+  el.innerHTML = escHtml(msg) + ' <button type="button" id="toast-undo">' + escHtml(btnLabel) + '</button>';
+  el.classList.add('toast-action');
+  el.classList.remove('hidden');
+  toastUndoCb = cb;
+  const btn = $id('toast-undo');
+  if (btn) btn.addEventListener('click', () => {
+    clearTimeout(toastTimer);
+    el.classList.add('hidden');
+    const cb2 = toastUndoCb;
+    toastUndoCb = null;
+    if (cb2) cb2();
+  });
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    el.classList.add('hidden');
+    toastUndoCb = null;
+  }, ms || 6000);
 }
 
 function askConfirm(msg, cb) {
@@ -358,6 +424,270 @@ async function submitTxForm(e) {
   }
 }
 
+/* ================= QUICK ENTRY ================= */
+
+let quickMode = 'nap';
+
+function decomposeQuick(amount) {
+  for (const d of DENOMS) {
+    if (amount % d === 0) return { denom: d, qty: amount / d };
+  }
+  return { denom: amount, qty: 1 };
+}
+
+function lastQuickKey() {
+  return 'tk_lastquick_' + (state.user ? state.user.uid : 'demo');
+}
+
+function saveLastQuick(entry) {
+  try { localStorage.setItem(lastQuickKey(), JSON.stringify(entry)); } catch (e) {}
+}
+
+function readLastQuick() {
+  try { return JSON.parse(localStorage.getItem(lastQuickKey()) || 'null'); } catch (e) { return null; }
+}
+
+function openQuickModal(mode) {
+  quickMode = mode || 'nap';
+  $id('modal-quick').classList.remove('hidden');
+  document.querySelectorAll('#q-seg button').forEach((b) => b.classList.toggle('on', b.dataset.v === quickMode));
+  updateQuickCats();
+  renderQuickLast();
+  setTimeout(() => $id('q-amount').focus(), 60);
+}
+
+function closeQuickModal() {
+  $id('modal-quick').classList.add('hidden');
+}
+
+function updateQuickCats() {
+  $id('q-source-wrap').classList.toggle('hidden', quickMode !== 'nap');
+  $id('q-purpose-wrap').classList.toggle('hidden', quickMode !== 'rut');
+}
+
+function renderQuickLast() {
+  const el = $id('q-last');
+  const last = readLastQuick();
+  if (!last) { el.innerHTML = ''; return; }
+  const label = (last.mode === 'nap' ? '💰' : '💸') + ' ' + fmtVND(last.amount) + (last.cat ? ' · ' + last.cat : '');
+  el.innerHTML = '<button type="button" class="linklike" id="q-reuse">' + escHtml(t('quick.last', { label: label })) + ' ↩</button>';
+  $id('q-reuse').addEventListener('click', () => {
+    $id('q-amount').value = last.amount;
+    if (last.mode) {
+      quickMode = last.mode;
+      document.querySelectorAll('#q-seg button').forEach((b) => b.classList.toggle('on', b.dataset.v === quickMode));
+      updateQuickCats();
+    }
+    if (last.cat) setCombo(quickMode === 'nap' ? 'q-source' : 'q-purpose', last.cat, last.cat);
+  });
+}
+
+async function submitQuickForm(e) {
+  e.preventDefault();
+  const amount = parseInt($id('q-amount').value, 10);
+  if (!amount || amount < 1000) { toast(t('warn.qty')); return; }
+  const parts = decomposeQuick(amount);
+  const data = {
+    type: quickMode,
+    date: todayStr(),
+    denom: parts.denom,
+    qty: parts.qty,
+    amount: amount,
+    note: $id('q-note').value.trim(),
+    createdAt: new Date().toISOString()
+  };
+  let cat = '';
+  if (quickMode === 'nap') {
+    cat = ($id('q-source').dataset.value || '').trim() || t('catOther');
+    data.source = cat;
+  } else {
+    cat = ($id('q-purpose').dataset.value || '').trim() || t('catOther');
+    data.purpose = cat;
+  }
+  saveLastQuick({ mode: quickMode, amount: amount, cat: cat });
+  try {
+    await addTransaction(data);
+    toast(quickMode === 'nap' ? t('toast.deposited', { amount: fmtVND(amount) }) : t('toast.withdrawn', { amount: fmtVND(amount) }));
+    if (!isFirebase) handleData(MockStore.init ? await MockStore.init() : null);
+    closeQuickModal();
+    $id('q-amount').value = '';
+    $id('q-note').value = '';
+  } catch (err) {
+    toast(t('toast.error', { msg: err.message }));
+  }
+}
+
+/* ================= TRASH & UNDO ================= */
+
+async function deleteTxToTrash(id) {
+  const tx = state.transactions.find((x) => x.id === id);
+  if (!tx) return;
+  try {
+    await store.moveToTrash(id, tx);
+    if (!isFirebase) handleData(MockStore.init ? await MockStore.init() : null);
+    toastAction(
+      t('toast.undoDelete', { amount: fmtVND(tx.amount), date: fmtDateVN(tx.date) }),
+      t('toast.undo'),
+      async () => {
+        try {
+          await store.restoreFromTrash(id);
+          if (!isFirebase) handleData(MockStore.init ? await MockStore.init() : null);
+          toast(t('toast.undone'));
+        } catch (err) {
+          toast(t('toast.error', { msg: err.message }));
+        }
+      },
+      6000
+    );
+  } catch (err) {
+    toast(t('toast.error', { msg: err.message }));
+  }
+}
+
+async function openTrashModal() {
+  $id('modal-trash').classList.remove('hidden');
+  await renderTrash();
+}
+
+async function renderTrash() {
+  const el = $id('trash-list');
+  let all = {};
+  try { all = await store.listTrash(); } catch (e) {}
+  const items = Object.keys(all).map((id) => Object.assign({ id: id }, all[id]))
+    .sort((a, b) => String(b.deletedAt || '').localeCompare(String(a.deletedAt || '')));
+  if (!items.length) {
+    el.innerHTML = '<div class="empty-note">' + escHtml(t('trash.empty')) + '</div>';
+    return;
+  }
+  el.innerHTML = items.map((tx) => {
+    const when = tx.deletedAt ? new Date(tx.deletedAt).toLocaleString(numLocale()) : '';
+    return `<div class="trash-row">
+      <div class="trash-info">
+        <span class="${tx.type === 'nap' ? 'tx-plus' : 'tx-minus'}">${tx.type === 'nap' ? '+' : '-'} ${fmtVND(tx.amount)}</span>
+        <span class="tx-meta">${fmtDateVN(tx.date)} · ${fmtDenom(tx.denom)} × ${tx.qty}</span>
+        <span class="tx-meta">${escHtml(t('trash.deletedAt', { date: when }))}</span>
+      </div>
+      <div class="trash-actions">
+        <button class="btn-sm" data-trash-restore="${tx.id}">${escHtml(t('trash.restore'))}</button>
+        <button class="btn-sm del" data-trash-purge="${tx.id}">${escHtml(t('trash.purge'))}</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ================= NOTIFICATIONS ================= */
+
+function computeNotifications() {
+  const items = [];
+  const goals = state.settings.goals || [];
+  const s = computeStats();
+  for (const g of goals) {
+    if (s.total >= g.target) items.push(t('bell.goalDone', { name: g.name }));
+  }
+  const streak = computeStreak();
+  if (streak >= 2) items.push(t('bell.streak', { n: streak }));
+  const lastBk = state.settings.lastBackup || '';
+  if (state.transactions.length && (!lastBk || (Date.now() - new Date(lastBk).getTime()) > 30 * 86400000)) {
+    items.push(t('bell.backup'));
+  }
+  items.push(t('bell.version', { v: APP_VERSION, date: APP_UPDATED }));
+  return items;
+}
+
+function renderBellBadge() {
+  const n = state.dataLoaded ? computeNotifications().length : 0;
+  const badge = $id('bell-badge');
+  badge.classList.toggle('hidden', n === 0);
+  badge.textContent = n > 9 ? '9+' : String(n);
+}
+
+function openBellModal() {
+  $id('modal-bell').classList.remove('hidden');
+  const items = state.dataLoaded ? computeNotifications() : [];
+  const el = $id('bell-list');
+  el.innerHTML = items.length
+    ? items.map((x) => '<div class="bell-row">' + escHtml(x) + '</div>').join('')
+    : '<div class="empty-note">' + escHtml(t('bell.empty')) + '</div>';
+}
+
+/* ================= ONBOARDING ================= */
+
+let obStep = 0;
+
+function shouldOnboard() {
+  return state.dataLoaded && state.transactions.length === 0 && !state.settings.onboarded && isFirebase;
+}
+
+function startOnboarding() {
+  obStep = 1;
+  renderOnboarding();
+  $id('modal-onboarding').classList.remove('hidden');
+}
+
+function renderOnboarding() {
+  const steps = $id('ob-steps');
+  const total = 5;
+  $id('ob-dots').innerHTML = Array(total).fill(0).map((_, i) =>
+    '<span class="ob-dot' + (i + 1 <= obStep ? ' on' : '') + '"></span>'
+  ).join('');
+  const nextBtn = $id('ob-next');
+  if (obStep === 1) {
+    steps.innerHTML = '<div class="ob-ico">🐷</div><h2>' + escHtml(t('ob.step1.title')) + '</h2><p>' + escHtml(t('ob.step1.body')) + '</p>';
+    nextBtn.textContent = t('ob.next');
+    nextBtn.classList.remove('hidden');
+  } else if (obStep === 2) {
+    steps.innerHTML = '<div class="ob-ico">⚡</div><h2>' + escHtml(t('ob.step2.title')) + '</h2><p>' + escHtml(t('ob.step2.body')) + '</p>';
+    nextBtn.textContent = t('ob.next');
+    nextBtn.classList.remove('hidden');
+  } else if (obStep === 3) {
+    steps.innerHTML = '<div class="ob-ico">🎯</div><h2>' + escHtml(t('ob.step3.title')) + '</h2><p>' + escHtml(t('ob.step3.body')) + '</p>'
+      + '<input type="text" id="ob-goal-name" maxlength="60" placeholder="' + escHtml(t('ob.step3.namePh')) + '">'
+      + '<input type="number" id="ob-goal-amount" min="1000" step="1000" placeholder="' + escHtml(t('ob.step3.amountPh')) + '">'
+      + '<button type="button" class="linklike" id="ob-goal-skip">' + escHtml(t('ob.step3.skip')) + '</button>';
+    nextBtn.classList.add('hidden');
+    $id('ob-goal-skip').addEventListener('click', () => { obStep = 4; renderOnboarding(); });
+  } else if (obStep === 4) {
+    steps.innerHTML = '<div class="ob-ico">🔒</div><h2>' + escHtml(t('ob.step4.title')) + '</h2><p>' + escHtml(t('ob.step4.body')) + '</p>';
+    nextBtn.textContent = t('ob.next');
+    nextBtn.classList.remove('hidden');
+  } else {
+    steps.innerHTML = '<div class="ob-ico">✅</div><h2>' + escHtml(t('ob.step5.title')) + '</h2><p>' + escHtml(t('ob.step5.body')) + '</p>';
+    nextBtn.textContent = t('ob.step5.cta');
+    nextBtn.classList.remove('hidden');
+  }
+}
+
+function obNext() {
+  if (obStep === 3) return;
+  if (obStep < 5) {
+    obStep++;
+    renderOnboarding();
+    return;
+  }
+  finishOnboarding(true);
+}
+
+async function finishOnboarding(openEntry) {
+  $id('modal-onboarding').classList.add('hidden');
+  await persistSettings({ onboarded: true });
+  if (openEntry) openQuickModal('nap');
+}
+
+async function obSaveGoal() {
+  const name = $id('ob-goal-name').value.trim();
+  const target = parseInt($id('ob-goal-amount').value, 10);
+  if (name && target && target >= 1000) {
+    const goals = (state.settings.goals || []).slice();
+    goals.push({ id: 'g' + Date.now(), name: name, target: target, createdAt: new Date().toISOString() });
+    await persistSettings({ goals: goals });
+    renderGoals();
+    renderGoalCarousel();
+    toast(t('ob.toastSaved'));
+  }
+  obStep = 4;
+  renderOnboarding();
+}
+
 /* ================= SETTINGS ================= */
 
 function onAuthChanged() {
@@ -377,6 +707,11 @@ function onAuthChanged() {
     checkApprovalThenEnter();
   } else {
     state.accessGranted = false;
+    window.__obShown = false;
+    const av = $id('user-avatar');
+    if (av) delete av.dataset.set;
+    const mav = $id('me-avatar');
+    if (mav) delete mav.dataset.set;
     pendingScreen.classList.add('hidden');
     loginScreen.classList.remove('hidden');
     $id('app').classList.add('hidden');
@@ -409,6 +744,7 @@ async function checkApprovalThenEnter() {
     if (isFirebase) toast(t('toast.welcome', { email: state.user.email || '' }));
     renderAll();
     refreshUsersBadge();
+    if (typeof store.purgeOldTrash === 'function') store.purgeOldTrash();
   } catch (e) {
     state.accessGranted = true;
     renderAll();
@@ -543,10 +879,86 @@ function loginErrorText(err) {
 /* ================= INIT UI ================= */
 
 function bindUI() {
-  document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+  document.querySelectorAll('.bnav').forEach((b) => b.addEventListener('click', () => switchTab(b.dataset.tab)));
 
-  ['btn-open-nap', 'btn-open-nap-2'].forEach((id) => $id(id).addEventListener('click', () => openTxModal('nap')));
-  ['btn-open-rut', 'btn-open-rut-2'].forEach((id) => $id(id).addEventListener('click', () => openTxModal('rut')));
+  $id('fab-add').addEventListener('click', () => openQuickModal('nap'));
+
+  $id('quick-grid').addEventListener('click', (e) => {
+    const btn = e.target.closest('.quick-btn');
+    if (!btn) return;
+    const act = btn.dataset.act;
+    if (act === 'nap') openQuickModal('nap');
+    else if (act === 'rut') openQuickModal('rut');
+    else if (act === 'goal') openGoalModal(null);
+    else if (act === 'calendar') switchTab('muctieu');
+  });
+
+  $id('hero-progress').addEventListener('click', (e) => {
+    if (e.target.closest('.hero-nogoal')) openGoalModal(null);
+  });
+  $id('btn-goal-all').addEventListener('click', () => switchTab('muctieu'));
+  $id('goal-carousel').addEventListener('click', (e) => {
+    if (e.target.closest('[data-goal-jump]')) switchTab('muctieu');
+  });
+  $id('btn-goto-analyst').addEventListener('click', () => switchTab('phantich'));
+  $id('btn-goto-history').addEventListener('click', () => switchTab('chitiet'));
+  $id('btn-back-from-history').addEventListener('click', () => switchTab('tongquan'));
+
+  $id('q-seg').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-v]');
+    if (!b) return;
+    quickMode = b.dataset.v;
+    document.querySelectorAll('#q-seg button').forEach((x) => x.classList.toggle('on', x.dataset.v === quickMode));
+    updateQuickCats();
+  });
+  $id('q-cancel').addEventListener('click', closeQuickModal);
+  $id('q-detail').addEventListener('click', () => { closeQuickModal(); openTxModal(quickMode); });
+  $id('quick-form').addEventListener('submit', submitQuickForm);
+  $id('modal-quick').addEventListener('click', (e) => { if (e.target === $id('modal-quick')) closeQuickModal(); });
+
+  $id('btn-bell').addEventListener('click', openBellModal);
+  $id('bell-close').addEventListener('click', () => $id('modal-bell').classList.add('hidden'));
+  $id('modal-bell').addEventListener('click', (e) => { if (e.target === $id('modal-bell')) $id('modal-bell').classList.add('hidden'); });
+
+  $id('me-history').addEventListener('click', () => switchTab('chitiet'));
+  $id('me-trash').addEventListener('click', openTrashModal);
+  $id('me-settings').addEventListener('click', openSettings);
+  $id('me-guide').addEventListener('click', () => window.open('huong-dan.html', '_blank'));
+  $id('me-logout').addEventListener('click', async () => {
+    if (!isFirebase) { toast(t('toast.demo')); return; }
+    try { await store.signOut(); toast(t('toast.loggedOut')); } catch (err) { toast(t('toast.error', { msg: err.message })); }
+  });
+  $id('trash-close').addEventListener('click', () => $id('modal-trash').classList.add('hidden'));
+  $id('modal-trash').addEventListener('click', (e) => { if (e.target === $id('modal-trash')) $id('modal-trash').classList.add('hidden'); });
+  $id('trash-list').addEventListener('click', async (e) => {
+    const rs = e.target.closest('[data-trash-restore]');
+    const pg = e.target.closest('[data-trash-purge]');
+    try {
+      if (rs) {
+        await store.restoreFromTrash(rs.dataset.trashRestore);
+        if (!isFirebase) handleData(MockStore.init ? await MockStore.init() : null);
+        toast(t('trash.restored'));
+        renderTrash();
+      }
+      if (pg) {
+        await store.purgeTrash(pg.dataset.trashPurge);
+        if (!isFirebase) handleData(MockStore.init ? await MockStore.init() : null);
+        toast(t('trash.purged'));
+        renderTrash();
+      }
+    } catch (err) {
+      toast(t('toast.error', { msg: err.message }));
+    }
+  });
+
+  $id('ob-next').addEventListener('click', obNext);
+  $id('ob-skip').addEventListener('click', () => finishOnboarding(false));
+  $id('ob-steps').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && obStep === 3) {
+      e.preventDefault();
+      obSaveGoal();
+    }
+  });
 
   $id('tx-denom').addEventListener('combochange', updateTxAmount);
   $id('tx-qty').addEventListener('input', updateTxAmount);
@@ -706,17 +1118,7 @@ function bindUI() {
       if (tx) openTxModal(tx.type, tx.id);
     }
     if (delBtn) {
-      const id = delBtn.dataset.del;
-      const tx = state.transactions.find((x) => x.id === id);
-      askConfirm(t('confirm.deleteTx', { amount: tx ? fmtVND(tx.amount) : '', date: tx ? fmtDateVN(tx.date) : '' }), async () => {
-        try {
-          await store.deleteTransaction(id);
-          if (!isFirebase) handleData(await MockStore.init());
-          toast(t('toast.deleted'));
-        } catch (err) {
-          toast(t('toast.error', { msg: err.message }));
-        }
-      });
+      deleteTxToTrash(delBtn.dataset.del);
     }
   });
 

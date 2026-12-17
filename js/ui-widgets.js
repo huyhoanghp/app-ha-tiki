@@ -42,60 +42,110 @@ function renderHero() {
     void pig.offsetWidth;
     pig.classList.add('pig-happy');
   }
-  $id('hero-week').textContent = t('hero.week', { w: s.weekInCycle, c: s.cycleWeeks, d: fmtDateVN(state.settings.startDate) });
+  const hw = $id('hero-week');
+  if (hw) hw.textContent = t('hero.week', { w: s.weekInCycle, c: s.cycleWeeks, d: fmtDateVN(state.settings.startDate) });
+  renderHeroProgress(s);
 }
 
-function renderStatCards() {
+function renderHeroProgress(s) {
+  const el = $id('hero-progress');
+  if (!el) return;
+  const goals = state.settings.goals || [];
+  if (!goals.length) {
+    el.innerHTML = '<button type="button" class="hero-nogoal" id="btn-hero-nogoal">' + escHtml(t('hero.noGoal')) + '</button>';
+    return;
+  }
+  const active = goals.filter((g) => s.total < g.target);
+  const g = active.length ? active.reduce((m, x) => (s.total / x.target > s.total / m.target ? x : m)) : goals[0];
+  const pct = Math.max(0, Math.min(100, (s.total / g.target) * 100));
+  const done = s.total >= g.target;
+  el.innerHTML = `<div class="hgp-head"><span class="hgp-name">${done ? '🏆' : '🎯'} ${escHtml(t('hero.goalOf', { name: g.name }))}</span><b>${Math.floor(pct)}%</b></div>
+    <div class="goal-bar"><div class="goal-fill ${done ? 'goal-fill-done' : ''}" style="width:${pct.toFixed(1)}%"></div></div>`;
+}
+
+function computeStreak() {
+  const days = new Set();
+  for (const tx of state.transactions) days.add(tx.date);
+  if (!days.size) return 0;
+  let streak = 0;
+  const d = parseDate(todayStr());
+  if (!days.has(dateToStr(d))) d.setDate(d.getDate() - 1);
+  for (;;) {
+    if (days.has(dateToStr(d))) {
+      streak++;
+      d.setDate(d.getDate() - 1);
+    } else break;
+  }
+  return streak;
+}
+
+function renderStatStrip() {
+  const el = $id('stat-strip');
+  if (!el) return;
   const s = computeStats();
-  const cards = [
-    { icon: '💰', value: fmtVND(s.total), label: t('st.total'), cls: '' },
-    { icon: '🧾', value: t('st.notesVal', { n: s.totalQty }), label: t('st.notes'), cls: 'gold' },
-    { icon: '📆', value: t('st.daysVal', { n: s.activeDays }), label: t('st.days'), cls: '' },
-    { icon: '📊', value: fmtVND(s.avgWeek), label: t('st.avgWeek', { n: s.weeksElapsed }), cls: 'gold' },
-    { icon: '📈', value: fmtVND(s.avgMonth), label: t('st.avgMonth', { n: s.monthsElapsed }), cls: '' },
-    { icon: '🗓️', value: fmtVND(s.avgYear), label: t('st.avgYear', { n: s.yearsElapsed }), cls: 'gold' }
+  const thisWeek = sumPeriod('week', dateToStr(weekStartOf(todayStr())));
+  const thisMonth = sumPeriod('month', todayStr().slice(0, 7));
+  const chips = [
+    { icon: '📅', label: t('ana.sumWeek'), value: fmtVND(thisWeek.net), cls: thisWeek.net >= 0 ? 'tx-plus' : 'tx-minus' },
+    { icon: '🗓️', label: t('ana.sumMonth'), value: fmtVND(thisMonth.net), cls: thisMonth.net >= 0 ? 'tx-plus' : 'tx-minus' },
+    { icon: '🔥', label: t('ana.sumDays'), value: t('ana.dayVal', { n: s.daysElapsed }), cls: 'gold' }
   ];
-  $id('stat-cards').innerHTML = cards.map((c) => `
-    <div class="stat-card ${c.cls}">
-      <div class="stat-icon">${c.icon}</div>
-      <div class="stat-value">${c.value}</div>
-      <div class="stat-label">${c.label}</div>
+  el.innerHTML = chips.map((c) => `
+    <div class="stat-chip ${c.cls}">
+      <span class="chip-ico">${c.icon}</span>
+      <span class="chip-txt"><small>${escHtml(c.label)}</small><b>${c.value}</b></span>
     </div>
   `).join('');
 }
 
-function renderTrends() {
-  const el = $id('trend-cards');
+function renderAnaSum() {
+  const el = $id('ana-sum-row');
   if (!el) return;
   const defs = [
-    { type: 'week', icon: '📅', label: t('card.week'), prevLabel: t('trend.prevWeek') },
-    { type: 'month', icon: '🗓️', label: t('card.month'), prevLabel: t('trend.prevMonth') },
-    { type: 'year', icon: '📈', label: t('card.year'), prevLabel: t('trend.prevYear') }
+    { type: 'week', label: t('ana.sumWeek'), prevLabel: t('trend.prevWeek') },
+    { type: 'month', label: t('ana.sumMonth'), prevLabel: t('trend.prevMonth') }
   ];
   el.innerHTML = defs.map((d) => {
     const periods = lastNPeriods(d.type, 2);
     const cur = sumPeriod(d.type, periods[1].key);
     const prev = sumPeriod(d.type, periods[0].key);
     const delta = cur.net - prev.net;
-    let arrow = '⏱️';
-    let cls = 'trend-flat';
-    let txt = t('trend.flat', { p: d.prevLabel });
-    if (delta > 0) {
-      arrow = '▲';
-      cls = 'trend-up';
-      txt = '+' + fmtCompact(delta) + ' vs ' + d.prevLabel;
-    } else if (delta < 0) {
-      arrow = '▼';
-      cls = 'trend-down';
-      txt = '−' + fmtCompact(Math.abs(delta)) + ' vs ' + d.prevLabel;
-    }
-    return `<div class="trend-card ${cls}">
-      <div class="trend-head">${d.icon} ${d.label}</div>
-      <div class="trend-net ${cur.net >= 0 ? 'tx-plus' : 'tx-minus'}">${fmtVND(cur.net)}</div>
-      <div class="trend-delta">${arrow} ${escHtml(txt)}</div>
-      <div class="trend-meta">${escHtml(t('trend.meta', { c: cur.count, nap: fmtCompact(cur.nap), rut: fmtCompact(cur.rut) }))}</div>
+    let trend;
+    if (delta > 0) trend = `<span class="trend-up">${escHtml(t('ana.up', { v: fmtCompact(delta) }))}</span>`;
+    else if (delta < 0) trend = `<span class="trend-down">${escHtml(t('ana.down', { v: fmtCompact(Math.abs(delta)) }))}</span>`;
+    else trend = `<span class="trend-flat">${escHtml(t('ana.flat'))}</span>`;
+    return `<div class="ana-sum-item">
+      <small>${escHtml(d.label)} <i>(${escHtml(d.prevLabel)})</i></small>
+      <div class="ana-sum-net ${cur.net >= 0 ? 'tx-plus' : 'tx-minus'}">${fmtVND(cur.net)}</div>
+      <div class="ana-sum-delta">${trend}</div>
     </div>`;
   }).join('');
+}
+
+function renderTasks() {
+  const list = $id('task-list');
+  const count = $id('task-count');
+  if (!list) return;
+  const today = todayStr();
+  const wk = dateToStr(weekStartOf(today));
+  const napToday = state.transactions.some((tx) => tx.date === today && tx.type === 'nap');
+  const weekCount = state.transactions.filter((tx) => tx.date >= wk && tx.date <= today).length;
+  const lastBk = state.settings.lastBackup || '';
+  const bkFresh = lastBk && (Date.now() - new Date(lastBk).getTime()) < 30 * 86400000;
+  const bkDate = lastBk ? new Date(lastBk).toLocaleDateString(numLocale()) : '';
+  const tasks = [
+    { done: napToday, ok: t('task.napTodayDone'), todo: t('task.napTodayTodo') },
+    { done: weekCount > 0, ok: t('task.weekActiveDone', { n: weekCount }), todo: t('task.weekActiveTodo') },
+    { done: bkFresh, ok: t('task.backupDone', { date: bkDate }), todo: t('task.backupTodo') }
+  ];
+  const nDone = tasks.filter((x) => x.done).length;
+  if (count) count.textContent = nDone + '/' + tasks.length;
+  list.innerHTML = tasks.map((x) => `
+    <div class="task-item ${x.done ? 'task-done' : ''}">
+      <span class="task-check">${x.done ? '✅' : '⬜'}</span>
+      <span>${escHtml(x.done ? x.ok : x.todo)}</span>
+    </div>
+  `).join('');
 }
 
 let goalEditId = null;
@@ -118,6 +168,49 @@ function celebrate() {
   setTimeout(() => container.remove(), 5000);
 }
 
+function goalViewModel(g, s) {
+  const pct = Math.max(0, Math.min(100, (s.total / g.target) * 100));
+  const done = s.total >= g.target;
+  const remaining = Math.max(0, g.target - s.total);
+  let forecast;
+  if (done) {
+    forecast = t('goal.reached');
+    if (!celebratedGoals.has(g.id)) {
+      celebratedGoals.add(g.id);
+      toast(t('goal.congrats', { name: g.name }));
+      celebrate();
+    }
+  } else if (s.avgWeek > 0) {
+    const weeks = Math.ceil(remaining / s.avgWeek);
+    const d = new Date();
+    d.setDate(d.getDate() + weeks * 7);
+    forecast = t('goal.forecast', { date: fmtDateVN(dateToStr(d)), weeks: weeks });
+  } else {
+    forecast = t('goal.noForecast');
+  }
+  return { pct: pct, done: done, remaining: remaining, forecast: forecast };
+}
+
+function renderGoalCarousel() {
+  const el = $id('goal-carousel');
+  if (!el) return;
+  const goals = state.settings.goals || [];
+  const s = computeStats();
+  if (!goals.length) {
+    el.innerHTML = '<div class="empty-note">' + escHtml(t('goal.none')) + '</div>';
+    return;
+  }
+  const vm = goals.map((g) => Object.assign({ g: g }, goalViewModel(g, s)));
+  vm.sort((a, b) => (a.done === b.done ? b.pct - a.pct : (a.done ? 1 : -1)));
+  el.innerHTML = vm.slice(0, 8).map((x) => `
+    <button type="button" class="gcard ${x.done ? 'goal-done' : ''}" data-goal-jump="${x.g.id}">
+      <div class="gcard-top"><span class="gcard-name">${x.done ? '🏆' : '🎯'} ${escHtml(x.g.name)}</span><b>${Math.floor(x.pct)}%</b></div>
+      <div class="goal-bar"><div class="goal-fill ${x.done ? 'goal-fill-done' : ''}" style="width:${x.pct.toFixed(1)}%"></div></div>
+      <div class="gcard-meta">${fmtVND(x.remaining)} · ${escHtml(x.forecast)}</div>
+    </button>
+  `).join('');
+}
+
 function renderGoals() {
   const list = $id('goal-list');
   if (!list) return;
@@ -128,32 +221,14 @@ function renderGoals() {
     return;
   }
   list.innerHTML = goals.map((g) => {
-    const pct = Math.max(0, Math.min(100, (s.total / g.target) * 100));
-    const done = s.total >= g.target;
-    const remaining = Math.max(0, g.target - s.total);
-    let forecast;
-    if (done) {
-      forecast = t('goal.reached');
-      if (!celebratedGoals.has(g.id)) {
-        celebratedGoals.add(g.id);
-        toast(t('goal.congrats', { name: g.name }));
-        celebrate();
-      }
-    } else if (s.avgWeek > 0) {
-      const weeks = Math.ceil(remaining / s.avgWeek);
-      const d = new Date();
-      d.setDate(d.getDate() + weeks * 7);
-      forecast = t('goal.forecast', { date: fmtDateVN(dateToStr(d)), weeks: weeks });
-    } else {
-      forecast = t('goal.noForecast');
-    }
-    return `<div class="goal-card ${done ? 'goal-done' : ''}">
+    const vm = goalViewModel(g, s);
+    return `<div class="goal-card ${vm.done ? 'goal-done' : ''}">
       <div class="goal-row">
-        <div class="goal-name">${done ? '🏆' : '🎯'} ${escHtml(g.name)}</div>
+        <div class="goal-name">${vm.done ? '🏆' : '🎯'} ${escHtml(g.name)}</div>
         <button class="btn-sm del" data-goal-del="${g.id}">🗑️</button>
       </div>
-      <div class="goal-bar"><div class="goal-fill" style="width:${pct.toFixed(1)}%"></div></div>
-      <div class="goal-meta">${fmtVND(s.total)} / ${fmtVND(g.target)} · <b>${Math.floor(pct)}%</b> · ${escHtml(forecast)}</div>
+      <div class="goal-bar"><div class="goal-fill ${vm.done ? 'goal-fill-done' : ''}" style="width:${vm.pct.toFixed(1)}%"></div></div>
+      <div class="goal-meta">${fmtVND(s.total)} / ${fmtVND(g.target)} · <b>${Math.floor(vm.pct)}%</b> · ${escHtml(vm.forecast)}</div>
     </div>`;
   }).join('');
 }
