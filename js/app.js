@@ -17,7 +17,7 @@ const DEFAULT_SETTINGS = {
   lastBackup: ''
 };
 
-const APP_VERSION = '5.9';
+const APP_VERSION = '6.0';
 const APP_UPDATED = '17/12/2026';
 
 const INVENTORY = [
@@ -30,6 +30,7 @@ const state = {
   user: null,
   settings: JSON.parse(JSON.stringify(DEFAULT_SETTINGS)),
   transactions: [],
+  pockets: {},
   txMode: 'nap',
   editId: null,
   dataReady: false,
@@ -184,6 +185,32 @@ const MockStore = {
     }
     if (changed) this._write(data);
   },
+  async upsertPocket(id, data) {
+    const d = this._read();
+    if (!d.pockets) d.pockets = {};
+    d.pockets[id] = data;
+    this._write(d);
+  },
+  async deletePocket(id) {
+    const d = this._read();
+    if (d.pockets) { delete d.pockets[id]; this._write(d); }
+  },
+  async updatePocketAlloc(id, alloc) {
+    const d = this._read();
+    if (d.pockets && d.pockets[id]) { d.pockets[id].alloc = alloc; this._write(d); }
+  },
+  async logPocketEvent(entry) {
+    const d = this._read();
+    if (!d.pocketLog) d.pocketLog = {};
+    d.pocketLog['pl' + Date.now() + Math.floor(Math.random() * 1000)] = entry;
+    this._write(d);
+  },
+  async listPocketLog() {
+    const d = this._read();
+    const log = (d && d.pocketLog) || {};
+    return Object.keys(log).map((k) => Object.assign({ id: k }, log[k]))
+      .sort((a, b) => String(b.at || '').localeCompare(String(a.at || ''))).slice(0, 8);
+  },
   async saveSettings(settings) {
     const data = this._read() || { transactions: {} };
     data.settings = settings;
@@ -271,6 +298,7 @@ const FirebaseStore = {
       txRef.on('child_changed', (s) => { this._mirror.transactions[s.key] = s.val(); this._scheduleEmit(); });
       txRef.on('child_removed', (s) => { delete this._mirror.transactions[s.key]; this._scheduleEmit(); });
       this._db.ref(base + '/settings').on('value', (s) => { this._mirror.settings = s.val() || {}; this._scheduleEmit(); });
+      this._db.ref(base + '/pockets').on('value', (s) => { this._mirror.pockets = s.val() || {}; this._scheduleEmit(); });
     }).catch((err) => onErr(err));
   },
   _scheduleEmit() {
@@ -328,6 +356,24 @@ const FirebaseStore = {
       }
     } catch (e) {}
   },
+  async upsertPocket(id, data) {
+    return this._db.ref('users/' + this._uid + '/pockets/' + id).set(data);
+  },
+  async deletePocket(id) {
+    return this._db.ref('users/' + this._uid + '/pockets/' + id).remove();
+  },
+  async updatePocketAlloc(id, alloc) {
+    return this._db.ref('users/' + this._uid + '/pockets/' + id + '/alloc').set(alloc);
+  },
+  async logPocketEvent(entry) {
+    return this._db.ref('users/' + this._uid + '/pocketLog').push(entry);
+  },
+  async listPocketLog() {
+    const snap = await this._db.ref('users/' + this._uid + '/pocketLog').limitToLast(8).once('value');
+    const val = snap.val() || {};
+    return Object.keys(val).map((k) => Object.assign({ id: k }, val[k]))
+      .sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
+  },
   async saveSettings(settings) {
     return this._db.ref('users/' + this._uid + '/settings').set(settings);
   },
@@ -366,19 +412,35 @@ function normalizeData(data) {
   if (!Array.isArray(settings.sources)) settings.sources = DEFAULT_SETTINGS.sources.slice();
   if (!Array.isArray(settings.purposes)) settings.purposes = DEFAULT_SETTINGS.purposes.slice();
   if (!Array.isArray(settings.goals)) settings.goals = [];
+  const pkObj = d.pockets && typeof d.pockets === 'object' ? d.pockets : {};
+  const pockets = {};
+  for (const id of Object.keys(pkObj)) {
+    const p = pkObj[id];
+    if (p && typeof p === 'object') {
+      pockets[id] = {
+        name: String(p.name || ''),
+        icon: String(p.icon || '🏦'),
+        color: String(p.color || 'green'),
+        target: Number(p.target) || 0,
+        alloc: Number(p.alloc) || 0,
+        createdAt: p.createdAt || ''
+      };
+    }
+  }
   const txsObj = d.transactions || {};
   const txs = Object.keys(txsObj).map((id) => Object.assign({ id: id }, txsObj[id]));
   txs.sort((a, b) => {
     if ((a.date || '') !== (b.date || '')) return (b.date || '').localeCompare(a.date || '');
     return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
   });
-  return { settings: settings, transactions: txs };
+  return { settings: settings, transactions: txs, pockets: pockets };
 }
 
 function handleData(data) {
   if (!data) {
     state.dataLoaded = false;
     state.transactions = [];
+    state.pockets = {};
     state.settings = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
     return;
   }
@@ -386,6 +448,7 @@ function handleData(data) {
   const firstLoad = !state.dataLoaded;
   state.settings = n.settings;
   state.transactions = n.transactions;
+  state.pockets = n.pockets || {};
   state.dataLoaded = true;
   if (firstLoad && typeof applyTheme === 'function') {
     let saved = null;

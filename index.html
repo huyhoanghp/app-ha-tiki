@@ -97,7 +97,7 @@
           <div class="hero-week" id="hero-week"></div>
         </div>
         <div class="hero-amount-row">
-          <span class="hero-pig" id="hero-pig">🐷</span>
+          <span class="hero-pig" id="hero-pig"></span>
           <div class="hero-amount" id="hero-total">0 ₫</div>
         </div>
         <div class="hero-progress" id="hero-progress"></div>
@@ -122,7 +122,7 @@
         <button class="quick-btn q-nap" data-act="nap"><span>💰</span><b data-i18n="qa.nap">Nạp tiền</b></button>
         <button class="quick-btn q-rut" data-act="rut"><span>💸</span><b data-i18n="qa.rut">Rút tiền</b></button>
         <button class="quick-btn q-goal" data-act="goal"><span>🎯</span><b data-i18n="qa.goal">Thêm mục tiêu</b></button>
-        <button class="quick-btn q-cal" data-act="calendar"><span>🗓️</span><b data-i18n="qa.calendar">Lịch tiết kiệm</b></button>
+        <button class="quick-btn q-cal" data-act="pockets"><span>🏦</span><b data-i18n="qa.pockets">Hũ tiền</b></button>
       </div>
 
       <div class="panel-card task-card">
@@ -131,6 +131,24 @@
           <span class="task-count" id="task-count">0/0</span>
         </div>
         <div id="task-list"></div>
+      </div>
+
+      <div class="panel-card sg-card hidden" id="sg-card">
+        <div class="sg-head">
+          <h2 data-i18n="sg.title">🐷 Saving Game</h2>
+          <span class="sg-level" id="sg-level">Lv 1</span>
+        </div>
+        <div class="sg-body">
+          <div class="sg-pig" id="sg-pig"></div>
+          <div class="sg-info">
+            <div class="sg-rank" id="sg-title">Heo đất mới</div>
+            <div class="sg-xpbar"><div class="sg-xpfill" id="sg-xpfill" style="width:0%"></div></div>
+            <div class="sg-xptext" id="sg-xptext"></div>
+            <div class="sg-streak" id="sg-streak"></div>
+          </div>
+        </div>
+        <div class="sg-badges" id="sg-badges"></div>
+        <button type="button" class="linklike" id="btn-sg-detail" data-i18n="sg.allBadges">🏅 Xem thành tích →</button>
       </div>
 
       <div class="panel-card ana-sum">
@@ -149,12 +167,40 @@
 
     <section id="tab-muctieu" class="tab-panel">
       <div class="panel-title" data-i18n="panel.goals">🎯 Mục tiêu tiết kiệm</div>
-      <div class="goal-section panel-card">
-        <div class="goal-head">
-          <h2 data-i18n="goal.title">🎯 Danh sách mục tiêu</h2>
-          <button type="button" class="btn-sm" id="btn-goal-add" data-i18n="goal.add">＋ Thêm mục tiêu</button>
+      <div class="seg goal-view-seg" id="goal-view">
+        <button type="button" data-v="list" class="on">📋 <span data-i18n="goal.viewList">Danh sách</span></button>
+        <button type="button" data-v="dream">🌙 <span data-i18n="goal.viewDream">Dream Board</span></button>
+      </div>
+      <div id="goal-list-wrap">
+        <div class="goal-section panel-card">
+          <div class="goal-head">
+            <h2 data-i18n="goal.title">🎯 Danh sách mục tiêu</h2>
+            <button type="button" class="btn-sm" id="btn-goal-add" data-i18n="goal.add">＋ Thêm mục tiêu</button>
+          </div>
+          <div id="goal-list"></div>
         </div>
-        <div id="goal-list"></div>
+      </div>
+      <div id="dream-wrap" class="hidden">
+        <div class="panel-card">
+          <div class="goal-head">
+            <h2 data-i18n="dream.title">🌙 Bản đồ ước mơ</h2>
+            <button type="button" class="btn-sm" id="btn-goal-add-2" data-i18n="goal.add">＋ Thêm mục tiêu</button>
+          </div>
+          <div class="dream-grid" id="dream-grid"></div>
+        </div>
+        <div class="panel-card hidden" id="dream-done-card">
+          <h2 data-i18n="dream.collection">🏆 Bộ sưu tập thành tích</h2>
+          <div class="dream-grid" id="dream-done-grid"></div>
+        </div>
+      </div>
+      <div class="panel-card pocket-section">
+        <div class="goal-head">
+          <h2 data-i18n="pk.title">🏦 Hũ tiền (Pockets)</h2>
+          <button type="button" class="btn-sm" id="btn-pocket-add" data-i18n="pk.add">＋ Thêm hũ</button>
+        </div>
+        <div class="pocket-unalloc" id="pocket-unalloc"></div>
+        <div class="pocket-grid" id="pocket-grid"></div>
+        <div id="pocket-log" class="pocket-log"></div>
       </div>
       <div class="panel-card hm-section">
         <div class="hm-head">
@@ -467,6 +513,23 @@
       <label><span data-i18n="goal.target">Số tiền mục tiêu (₫)</span>
         <input type="number" id="goal-amount" min="1000" step="1000" required>
       </label>
+      <div class="field"><span data-i18n="goal.icon">Biểu tượng</span>
+        <div class="goal-icons" id="goal-icons"></div>
+      </div>
+      <div class="field"><span data-i18n="goal.image">Ảnh mục tiêu (tùy chọn)</span>
+        <div class="goal-img-row">
+          <img id="goal-img-prev" class="goal-img-prev hidden" alt="">
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-goal-img">🖼️ <span data-i18n="goal.pickImage">Chọn ảnh</span></button>
+          <button type="button" class="btn btn-ghost btn-sm hidden" id="btn-goal-img-del">✕ <span data-i18n="goal.delImage">Xóa ảnh</span></button>
+          <input type="file" id="goal-image" accept="image/*" class="hidden">
+        </div>
+      </div>
+      <div class="field"><span data-i18n="goal.deadline">Hạn hoàn thành (tùy chọn)</span>
+        <div class="date-wrap">
+          <input type="text" id="goal-deadline" class="date-field" readonly data-i18n-ph="ph.chooseDate" placeholder="Chọn ngày" data-iso="">
+          <span class="date-ico">📅</span>
+        </div>
+      </div>
       <div class="modal-actions">
         <button type="button" class="btn btn-ghost" id="goal-cancel" data-i18n="btn.cancel">Hủy</button>
         <button type="submit" class="btn btn-primary" data-i18n="btn.save">💾 Lưu</button>
@@ -610,6 +673,60 @@
   </div>
 </div>
 
+<div class="modal-backdrop hidden" id="modal-sg">
+  <div class="modal">
+    <div class="modal-header" data-i18n="sg.modalTitle">🏅 Thành tích &amp; cấp độ</div>
+    <div class="modal-body">
+      <div class="sg-rank-row"><span id="sg-modal-rank"></span><b id="sg-modal-xp"></b></div>
+      <div id="sg-badge-list" class="sg-badge-list"></div>
+      <p class="pin-sub sg-rule" data-i18n="sg.ruleNote"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="sg-close" data-i18n="btn.close">Đóng</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop hidden" id="modal-pocket">
+  <div class="modal modal-small">
+    <div class="modal-header" id="modal-pocket-title">🏦 Thêm hũ</div>
+    <form id="pocket-form" class="modal-body">
+      <label><span data-i18n="pk.name">Tên hũ</span>
+        <input type="text" id="pocket-name" required maxlength="40" data-i18n-ph="ph.pocketName" placeholder="VD: Hũ du lịch">
+      </label>
+      <div class="field"><span data-i18n="pk.icon">Biểu tượng</span>
+        <div class="goal-icons" id="pocket-icons"></div>
+      </div>
+      <div class="field"><span data-i18n="pk.color">Màu sắc</span>
+        <div class="pocket-colors" id="pocket-colors"></div>
+      </div>
+      <label><span data-i18n="pk.target">Mục tiêu hũ (tùy chọn, ₫)</span>
+        <input type="number" id="pocket-target" min="0" step="1000">
+      </label>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="pocket-cancel" data-i18n="btn.cancel">Hủy</button>
+        <button type="submit" class="btn btn-primary" data-i18n="btn.save">💾 Lưu</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal-backdrop hidden" id="modal-pocket-move">
+  <div class="modal modal-small">
+    <div class="modal-header" id="modal-pocket-move-title">⬆️ Phân bổ tiền</div>
+    <form id="pocket-move-form" class="modal-body">
+      <div class="pocket-move-info" id="pocket-move-info"></div>
+      <label><span data-i18n="pk.amount">Số tiền (₫)</span>
+        <input type="number" id="pocket-move-amount" min="1000" step="1000" required>
+      </label>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="pocket-move-cancel" data-i18n="btn.cancel">Hủy</button>
+        <button type="submit" class="btn btn-primary" id="pocket-move-save" data-i18n="btn.save">💾 Lưu</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <div id="lock-screen" class="lock-screen hidden">
   <div class="login-card">
     <div class="login-logo">🔒</div>
@@ -635,6 +752,7 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
   <script src="js/firebase-config.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/gamification.js"></script>
   <script src="js/i18n.js"></script>
   <script src="js/ui-settings.js"></script>
   <script src="js/ui-widgets.js"></script>

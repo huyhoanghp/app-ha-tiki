@@ -36,11 +36,21 @@ function renderHero() {
   animateHeroTotal(heroPrev, s.total);
   heroPrev = s.total;
   const pig = $id('hero-pig');
-  if (pig && pig.style.fontSize !== pigSizeFor(s.total)) {
-    pig.style.fontSize = pigSizeFor(s.total);
-    pig.classList.remove('pig-happy');
-    void pig.offsetWidth;
-    pig.classList.add('pig-happy');
+  if (pig) {
+    const prevExpr = pig.dataset.expr || '';
+    const expr = pigExpression();
+    if (pig.dataset.expr !== expr || !pig.querySelector('svg')) {
+      renderPigInto(pig, expr, (typeof levelInfoFromXp === 'function' ? levelInfoFromXp(computeXp()).level : 1) >= 10);
+      pig.dataset.expr = expr;
+      pig.classList.remove('pig-happy');
+      void pig.offsetWidth;
+      pig.classList.add('pig-happy');
+    } else if (pig.style.fontSize !== pigSizeFor(s.total)) {
+      pig.classList.remove('pig-happy');
+      void pig.offsetWidth;
+      pig.classList.add('pig-happy');
+    }
+    if (pig.style.fontSize !== pigSizeFor(s.total)) pig.style.fontSize = pigSizeFor(s.total);
   }
   const hw = $id('hero-week');
   if (hw) hw.textContent = t('hero.week', { w: s.weekInCycle, c: s.cycleWeeks, d: fmtDateVN(state.settings.startDate) });
@@ -149,7 +159,11 @@ function renderTasks() {
 }
 
 let goalEditId = null;
+let goalImageTmp = null;
 const celebratedGoals = new Set();
+const celebratedMilestones = new Set();
+const GOAL_ICONS = ['🎯', '✈️', '📱', '💻', '📚', '🚗', '🚨', '🎁', '🏡', '💍', '🎓', '🏖️', '🚲', '🐷'];
+let goalView = 'list';
 
 function celebrate() {
   const container = document.createElement('div');
@@ -188,6 +202,15 @@ function goalViewModel(g, s) {
   } else {
     forecast = t('goal.noForecast');
   }
+  for (const m of [25, 50, 75]) {
+    if (pct >= m && !celebratedMilestones.has(g.id + ':' + m)) {
+      celebratedMilestones.add(g.id + ':' + m);
+      if (state.dataLoaded) {
+        toast(t('dream.milestone', { name: g.name, m: m }));
+        celebrate();
+      }
+    }
+  }
   return { pct: pct, done: done, remaining: remaining, forecast: forecast };
 }
 
@@ -218,19 +241,257 @@ function renderGoals() {
   const s = computeStats();
   if (!goals.length) {
     list.innerHTML = '<div class="empty-note">' + escHtml(t('goal.none')) + '</div>';
-    return;
+  } else {
+    list.innerHTML = goals.map((g) => {
+      const vm = goalViewModel(g, s);
+      return `<div class="goal-card ${vm.done ? 'goal-done' : ''}">
+        <div class="goal-row">
+          <div class="goal-name">${vm.done ? '🏆' : '🎯'} ${escHtml(g.icon || '🎯')} ${escHtml(g.name)}</div>
+          <button class="btn-sm del" data-goal-del="${g.id}">🗑️</button>
+        </div>
+        <div class="goal-bar"><div class="goal-fill ${vm.done ? 'goal-fill-done' : ''}" style="width:${vm.pct.toFixed(1)}%"></div></div>
+        <div class="goal-meta">${fmtVND(s.total)} / ${fmtVND(g.target)} · <b>${Math.floor(vm.pct)}%</b> · ${escHtml(vm.forecast)}</div>
+      </div>`;
+    }).join('');
   }
-  list.innerHTML = goals.map((g) => {
-    const vm = goalViewModel(g, s);
-    return `<div class="goal-card ${vm.done ? 'goal-done' : ''}">
-      <div class="goal-row">
-        <div class="goal-name">${vm.done ? '🏆' : '🎯'} ${escHtml(g.name)}</div>
-        <button class="btn-sm del" data-goal-del="${g.id}">🗑️</button>
-      </div>
+  renderDreamBoard();
+}
+
+function dreamCard(g, s) {
+  const vm = goalViewModel(g, s);
+  const icon = g.icon || '🎯';
+  const media = g.image
+    ? `<img class="dream-img" src="${g.image}" alt="${escHtml(g.name)}">`
+    : `<div class="dream-icon">${icon}</div>`;
+  let deadline = '';
+  if (g.deadline) {
+    const days = daysBetween(todayStr(), g.deadline);
+    deadline = days >= 0
+      ? `<span class="dream-ddl">⏳ ${escHtml(t('dream.daysLeft', { n: days }))}</span>`
+      : `<span class="dream-ddl overdue">⚠️ ${escHtml(t('dream.overdue', { n: Math.abs(days) }))}</span>`;
+  }
+  return `<div class="dream-card ${vm.done ? 'goal-done' : ''}" data-goal-edit="${g.id}">
+    <div class="dream-media">${media}${vm.done ? '<span class="dream-trophy">🏆</span>' : ''}</div>
+    <div class="dream-body">
+      <div class="dream-top"><b>${escHtml(g.name)}</b><span>${Math.floor(vm.pct)}%</span></div>
       <div class="goal-bar"><div class="goal-fill ${vm.done ? 'goal-fill-done' : ''}" style="width:${vm.pct.toFixed(1)}%"></div></div>
-      <div class="goal-meta">${fmtVND(s.total)} / ${fmtVND(g.target)} · <b>${Math.floor(vm.pct)}%</b> · ${escHtml(vm.forecast)}</div>
+      <div class="dream-meta">${fmtVND(vm.remaining)} · ${escHtml(vm.forecast)}</div>
+      ${deadline}
+    </div>
+  </div>`;
+}
+
+function renderDreamBoard() {
+  const grid = $id('dream-grid');
+  if (!grid) return;
+  const goals = state.settings.goals || [];
+  const s = computeStats();
+  const active = goals.filter((g) => s.total < g.target);
+  const done = goals.filter((g) => s.total >= g.target);
+  grid.innerHTML = active.length
+    ? active.map((g) => dreamCard(g, s)).join('')
+    : '<div class="empty-note">' + escHtml(t('dream.empty')) + '</div>';
+  const doneCard = $id('dream-done-card');
+  if (done.length) {
+    doneCard.classList.remove('hidden');
+    $id('dream-done-grid').innerHTML = done.map((g) => dreamCard(g, s)).join('');
+  } else {
+    doneCard.classList.add('hidden');
+  }
+}
+
+function switchGoalView(v) {
+  goalView = v === 'dream' ? 'dream' : 'list';
+  document.querySelectorAll('#goal-view button').forEach((b) => b.classList.toggle('on', b.dataset.v === goalView));
+  $id('goal-list-wrap').classList.toggle('hidden', goalView !== 'list');
+  $id('dream-wrap').classList.toggle('hidden', goalView !== 'dream');
+  if (goalView === 'dream') renderDreamBoard();
+}
+
+/* ================= MONEY POCKETS (GĐ 2) ================= */
+
+const POCKET_ICONS = ['🏦', '✈️', '🛍️', '📚', '🚨', '🎁', '🏥', '🏡', '💻', '🚗'];
+const POCKET_COLORS = [
+  { k: 'green', c: '#16a34a' }, { k: 'blue', c: '#0284c7' }, { k: 'violet', c: '#7c3aed' },
+  { k: 'gold', c: '#f59e0b' }, { k: 'rose', c: '#e11d48' }, { k: 'teal', c: '#0d9488' }
+];
+let pocketEditId = null;
+let pocketMoveMode = null;
+let pocketMoveId = null;
+
+function pocketTotals() {
+  const s = computeStats();
+  const pockets = state.pockets || {};
+  let alloc = 0;
+  for (const id of Object.keys(pockets)) alloc += Number(pockets[id].alloc) || 0;
+  return { total: s.total, alloc: alloc, unalloc: s.total - alloc };
+}
+
+function renderPockets() {
+  const grid = $id('pocket-grid');
+  if (!grid) return;
+  if (!state.dataLoaded) return;
+  const pockets = state.pockets || {};
+  const t2 = pocketTotals();
+  const unEl = $id('pocket-unalloc');
+  if (t2.unalloc < 0) {
+    unEl.innerHTML = '<span class="pk-over">⚠️ ' + escHtml(t('pk.over', { amount: fmtVND(Math.abs(t2.unalloc)) })) + '</span>';
+  } else {
+    unEl.innerHTML = t('pk.unalloc', { amount: fmtVND(t2.unalloc), total: fmtVND(t2.total) });
+  }
+  const ids = Object.keys(pockets);
+  grid.innerHTML = ids.length ? ids.map((id) => {
+    const p = pockets[id];
+    const color = (POCKET_COLORS.find((c) => c.k === p.color) || POCKET_COLORS[0]).c;
+    const pct = p.target > 0 ? Math.min(100, ((p.alloc || 0) / p.target) * 100) : null;
+    return `<div class="pocket-card" style="border-top:4px solid ${color}">
+      <div class="pk-row1">
+        <span class="pk-icon">${escHtml(p.icon || '🏦')}</span>
+        <b class="pk-name">${escHtml(p.name)}</b>
+        <span class="pk-amt">${fmtVND(p.alloc || 0)}</span>
+      </div>
+      ${pct != null ? `<div class="goal-bar"><div class="goal-fill" style="width:${pct.toFixed(1)}%;background:${color}"></div></div>
+      <div class="pk-pct">${Math.floor(pct)}% · ${escHtml(t('pk.of', { target: fmtVND(p.target) }))}</div>` : ''}
+      <div class="pk-actions">
+        <button class="btn-sm" data-pk-add="${id}">⬆️ ${escHtml(t('pk.btnAdd'))}</button>
+        <button class="btn-sm" data-pk-take="${id}">⬇️ ${escHtml(t('pk.btnTake'))}</button>
+        <button class="btn-sm" data-pk-transfer="${id}">⇄ ${escHtml(t('pk.btnTransfer'))}</button>
+        <button class="btn-sm del" data-pk-del="${id}">🗑️</button>
+      </div>
     </div>`;
+  }).join('') : '<div class="empty-note">' + escHtml(t('pk.empty')) + '</div>';
+  renderPocketLog();
+}
+
+async function renderPocketLog() {
+  const el = $id('pocket-log');
+  if (!el) return;
+  let log = [];
+  try { log = (typeof store.listPocketLog === 'function') ? await store.listPocketLog() : []; } catch (e) {}
+  if (!log.length) { el.innerHTML = ''; return; }
+  el.innerHTML = '<div class="pk-log-title">' + escHtml(t('pk.logTitle')) + '</div>' + log.slice(0, 5).map((l) => {
+    const when = l.at ? new Date(l.at).toLocaleString(numLocale(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+    let txt = '';
+    if (l.type === 'transfer') txt = t('pk.logTransfer', { from: l.fromName || '', to: l.toName || '', amount: fmtVND(l.amount || 0) });
+    else if (l.type === 'take') txt = t('pk.logTake', { name: l.toName || l.fromName || '', amount: fmtVND(l.amount || 0) });
+    else if (l.type === 'create') txt = t('pk.logCreate', { name: l.toName || '', amount: fmtVND(l.amount || 0) });
+    else txt = t('pk.logAdd', { name: l.toName || '', amount: fmtVND(l.amount || 0) });
+    return `<div class="pk-log-row"><span>${escHtml(txt)}</span><small>${when}</small></div>`;
   }).join('');
+}
+
+function openPocketModal(editId) {
+  pocketEditId = editId || null;
+  const p = editId ? (state.pockets || {})[editId] : null;
+  $id('modal-pocket-title').textContent = p ? t('pk.editTitle') : t('pk.addTitle');
+  $id('pocket-name').value = p ? p.name : '';
+  $id('pocket-target').value = p && p.target ? p.target : '';
+  const icon = p ? (p.icon || '🏦') : '🏦';
+  $id('pocket-icons').innerHTML = POCKET_ICONS.map((ic) =>
+    `<button type="button" class="goal-icon-btn ${ic === icon ? 'on' : ''}" data-ico="${ic}">${ic}</button>`
+  ).join('');
+  const color = p ? (p.color || 'green') : 'green';
+  $id('pocket-colors').innerHTML = POCKET_COLORS.map((c) =>
+    `<button type="button" class="pk-color-btn ${c.k === color ? 'on' : ''}" data-c="${c.k}" style="background:${c.c}"></button>`
+  ).join('');
+  $id('modal-pocket').classList.remove('hidden');
+  setTimeout(() => $id('pocket-name').focus(), 60);
+}
+
+async function submitPocketForm(e) {
+  e.preventDefault();
+  const name = $id('pocket-name').value.trim();
+  if (!name) return;
+  const iconBtn = $id('pocket-icons').querySelector('.goal-icon-btn.on');
+  const icon = (iconBtn && iconBtn.dataset.ico) || '🏦';
+  const colorBtn = $id('pocket-colors').querySelector('.pk-color-btn.on');
+  const color = (colorBtn && colorBtn.dataset.c) || 'green';
+  const target = parseInt($id('pocket-target').value, 10) || 0;
+  const id = pocketEditId || 'p' + Date.now();
+  const prev = pocketEditId ? (state.pockets || {})[pocketEditId] : null;
+  const data = { name: name, icon: icon, color: color, target: target, alloc: prev ? (prev.alloc || 0) : 0, createdAt: prev ? prev.createdAt : new Date().toISOString() };
+  try {
+    await store.upsertPocket(id, data);
+    if (!prev) await store.logPocketEvent({ type: 'create', toName: name, amount: 0, at: new Date().toISOString() });
+    if (!isFirebase) handleData(MockStore.init ? await MockStore.init() : null);
+    $id('modal-pocket').classList.add('hidden');
+    toast(t('pk.saved'));
+  } catch (err) {
+    toast(t('toast.error', { msg: err.message }));
+  }
+}
+
+function openPocketMove(mode, pocketId) {
+  const p = (state.pockets || {})[pocketId];
+  if (!p) return;
+  pocketMoveMode = mode;
+  pocketMoveId = pocketId;
+  const t2 = pocketTotals();
+  const titles = { add: 'pk.moveAdd', take: 'pk.moveTake', transfer: 'pk.moveTransfer' };
+  $id('modal-pocket-move-title').textContent = t(titles[mode] || 'pk.moveAdd');
+  let info = '';
+  if (mode === 'add') info = `<b>${escHtml(p.icon + ' ' + p.name)}</b> · ${escHtml(t('pk.unallocShort', { amount: fmtVND(t2.unalloc) }))}`;
+  else if (mode === 'take') info = `<b>${escHtml(p.icon + ' ' + p.name)}</b> · ${escHtml(t('pk.hasAmount', { amount: fmtVND(p.alloc || 0) }))}`;
+  else info = `<b>${escHtml(p.icon + ' ' + p.name)}</b> · ${escHtml(t('pk.hasAmount', { amount: fmtVND(p.alloc || 0) }))} <span id="pk-to-wrap">→ <select id="pk-to"></select></span>`;
+  $id('pocket-move-info').innerHTML = info;
+  if (mode === 'transfer') {
+    const sel = $id('pk-to');
+    sel.innerHTML = Object.keys(state.pockets || {}).filter((id) => id !== pocketId).map((id) =>
+      `<option value="${id}">${escHtml(state.pockets[id].icon + ' ' + state.pockets[id].name)}</option>`
+    ).join('');
+  }
+  $id('pocket-move-amount').value = '';
+  $id('modal-pocket-move').classList.remove('hidden');
+  setTimeout(() => $id('pocket-move-amount').focus(), 60);
+}
+
+async function submitPocketMoveForm(e) {
+  e.preventDefault();
+  const amount = parseInt($id('pocket-move-amount').value, 10);
+  if (!amount || amount < 1000) { toast(t('warn.qty')); return; }
+  const pockets = state.pockets || {};
+  const p = pockets[pocketMoveId];
+  if (!p) return;
+  const t2 = pocketTotals();
+  const now = new Date().toISOString();
+  try {
+    if (pocketMoveMode === 'add') {
+      if (amount > t2.unalloc) { toast(t('pk.errOver')); return; }
+      await store.updatePocketAlloc(pocketMoveId, (p.alloc || 0) + amount);
+      await store.logPocketEvent({ type: 'add', toName: p.name, amount: amount, at: now });
+    } else if (pocketMoveMode === 'take') {
+      if (amount > (p.alloc || 0)) { toast(t('pk.errInsufficient')); return; }
+      await store.updatePocketAlloc(pocketMoveId, (p.alloc || 0) - amount);
+      await store.logPocketEvent({ type: 'take', fromName: p.name, toName: p.name, amount: amount, at: now });
+    } else {
+      const toId = $id('pk-to') ? $id('pk-to').value : '';
+      const to = pockets[toId];
+      if (!to) { toast(t('pk.errInsufficient')); return; }
+      if (amount > (p.alloc || 0)) { toast(t('pk.errInsufficient')); return; }
+      await store.updatePocketAlloc(pocketMoveId, (p.alloc || 0) - amount);
+      await store.updatePocketAlloc(toId, (to.alloc || 0) + amount);
+      await store.logPocketEvent({ type: 'transfer', fromName: p.name, toName: to.name, amount: amount, at: now });
+    }
+    if (!isFirebase) handleData(MockStore.init ? await MockStore.init() : null);
+    $id('modal-pocket-move').classList.add('hidden');
+    toast(t('pk.moved'));
+  } catch (err) {
+    toast(t('toast.error', { msg: err.message }));
+  }
+}
+
+function deletePocket(id) {
+  const p = (state.pockets || {})[id];
+  if (!p) return;
+  askConfirm(t('pk.delConfirm', { name: p.name }), async () => {
+    try {
+      await store.deletePocket(id);
+      if (!isFirebase) handleData(MockStore.init ? await MockStore.init() : null);
+      toast(t('pk.deleted'));
+    } catch (err) {
+      toast(t('toast.error', { msg: err.message }));
+    }
+  });
 }
 
 function openGoalModal(editId) {
@@ -239,8 +500,57 @@ function openGoalModal(editId) {
   $id('modal-goal-title').textContent = g ? t('goal.editTitle') : t('goal.addTitle');
   $id('goal-name').value = g ? g.name : '';
   $id('goal-amount').value = g ? g.target : '';
+  goalImageTmp = g ? (g.image || null) : null;
+  renderGoalIconPicker(g ? (g.icon || '🎯') : '🎯');
+  renderGoalImagePreview();
+  setDateField($id('goal-deadline'), g ? (g.deadline || '') : '');
   $id('modal-goal').classList.remove('hidden');
   setTimeout(() => $id('goal-name').focus(), 60);
+}
+
+function renderGoalIconPicker(sel) {
+  const el = $id('goal-icons');
+  el.innerHTML = GOAL_ICONS.map((ic) =>
+    `<button type="button" class="goal-icon-btn ${ic === sel ? 'on' : ''}" data-ico="${ic}">${ic}</button>`
+  ).join('');
+}
+
+function renderGoalImagePreview() {
+  const prev = $id('goal-img-prev');
+  const delBtn = $id('btn-goal-img-del');
+  if (goalImageTmp) {
+    prev.src = goalImageTmp;
+    prev.classList.remove('hidden');
+    delBtn.classList.remove('hidden');
+  } else {
+    prev.classList.add('hidden');
+    prev.removeAttribute('src');
+    delBtn.classList.add('hidden');
+  }
+}
+
+function compressGoalImage(file) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const max = 240;
+        const scale = Math.min(1, max / Math.max(img.width, img.height));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const cv = document.createElement('canvas');
+        cv.width = w;
+        cv.height = h;
+        cv.getContext('2d').drawImage(img, 0, 0, w, h);
+        resolve(cv.toDataURL('image/jpeg', 0.6));
+      };
+      img.onerror = () => resolve(null);
+      img.src = reader.result;
+    };
+    reader.onerror = () => resolve(null);
+    reader.readAsDataURL(file);
+  });
 }
 
 async function submitGoal(e) {
@@ -248,16 +558,24 @@ async function submitGoal(e) {
   const name = $id('goal-name').value.trim();
   const target = parseInt($id('goal-amount').value, 10);
   if (!name || !target || target < 1000) return;
+  const iconBtn = $id('goal-icons').querySelector('.goal-icon-btn.on');
+  const icon = (iconBtn && iconBtn.dataset.ico) || '🎯';
+  const deadline = $id('goal-deadline').dataset.iso || '';
   const goals = (state.settings.goals || []).slice();
+  const base = { name: name, target: target, icon: icon, image: goalImageTmp, deadline: deadline };
   if (goalEditId) {
     const idx = goals.findIndex((x) => x.id === goalEditId);
-    if (idx > -1) goals[idx] = Object.assign({}, goals[idx], { name: name, target: target });
+    if (idx > -1) goals[idx] = Object.assign({}, goals[idx], base);
   } else {
-    goals.push({ id: 'g' + Date.now(), name: name, target: target, createdAt: new Date().toISOString() });
+    goals.push(Object.assign({ id: 'g' + Date.now(), createdAt: new Date().toISOString() }, base));
   }
   await persistSettings({ goals: goals });
   $id('modal-goal').classList.add('hidden');
+  goalImageTmp = null;
   renderGoals();
+  renderDreamBoard();
+  renderGoalCarousel();
+  renderHeroProgress(computeStats());
   toast(t('goal.saved'));
 }
 

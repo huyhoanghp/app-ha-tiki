@@ -166,9 +166,11 @@ function renderAll() {
   renderStatStrip();
   renderAnaSum();
   renderTasks();
+  renderSavingGame();
   renderGoalCarousel();
   renderGoals();
   renderHeatmap();
+  renderPockets();
   $id('empty-banner').classList.toggle('hidden', state.transactions.length > 0);
   renderTodayList();
   renderDetailTable();
@@ -307,10 +309,12 @@ function switchTab(name) {
     renderStatStrip();
     renderAnaSum();
     renderTasks();
+    renderSavingGame();
   }
   if (name === 'muctieu') {
     renderGoals();
     renderHeatmap();
+    renderPockets();
   }
   if (name === 'phantich') {
     renderReport();
@@ -573,6 +577,24 @@ async function renderTrash() {
       </div>
     </div>`;
   }).join('');
+}
+
+/* ================= SAVING GAME MODAL ================= */
+
+function openSgModal() {
+  $id('modal-sg').classList.remove('hidden');
+  const xp = computeXp();
+  const info = levelInfoFromXp(xp);
+  $id('sg-modal-rank').textContent = 'Lv ' + info.level + ' · ' + t(levelTier(info.level));
+  $id('sg-modal-xp').textContent = t('sg.totalXp', { xp: xp });
+  const badges = computeBadges();
+  $id('sg-badge-list').innerHTML = badges.map((b) => `
+    <div class="sgb-row ${b.done ? 'on' : ''}">
+      <span class="sgb-ico">${b.done ? b.icon : '🔒'}</span>
+      <div class="sgb-txt"><b>${escHtml(t(b.tier))}</b></div>
+      <span class="sgb-st">${b.done ? '✓' : ''}</span>
+    </div>
+  `).join('');
 }
 
 /* ================= NOTIFICATIONS ================= */
@@ -890,7 +912,13 @@ function bindUI() {
     if (act === 'nap') openQuickModal('nap');
     else if (act === 'rut') openQuickModal('rut');
     else if (act === 'goal') openGoalModal(null);
-    else if (act === 'calendar') switchTab('muctieu');
+    else if (act === 'pockets') {
+      switchTab('muctieu');
+      setTimeout(() => {
+        const el = $id('pocket-grid');
+        if (el) el.closest('.pocket-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 150);
+    }
   });
 
   $id('hero-progress').addEventListener('click', (e) => {
@@ -915,6 +943,10 @@ function bindUI() {
   $id('q-detail').addEventListener('click', () => { closeQuickModal(); openTxModal(quickMode); });
   $id('quick-form').addEventListener('submit', submitQuickForm);
   $id('modal-quick').addEventListener('click', (e) => { if (e.target === $id('modal-quick')) closeQuickModal(); });
+
+  $id('btn-sg-detail').addEventListener('click', openSgModal);
+  $id('sg-close').addEventListener('click', () => $id('modal-sg').classList.add('hidden'));
+  $id('modal-sg').addEventListener('click', (e) => { if (e.target === $id('modal-sg')) $id('modal-sg').classList.add('hidden'); });
 
   $id('btn-bell').addEventListener('click', openBellModal);
   $id('bell-close').addEventListener('click', () => $id('modal-bell').classList.add('hidden'));
@@ -1020,6 +1052,66 @@ function bindUI() {
   $id('modal-pin').addEventListener('click', (e) => { if (e.target === $id('modal-pin')) closePinModal(null); });
 
   $id('btn-goal-add').addEventListener('click', () => openGoalModal(null));
+  $id('btn-goal-add-2').addEventListener('click', () => openGoalModal(null));
+  $id('goal-view').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-v]');
+    if (b) switchGoalView(b.dataset.v);
+  });
+  $id('goal-icons').addEventListener('click', (e) => {
+    const b = e.target.closest('.goal-icon-btn');
+    if (!b) return;
+    $id('goal-icons').querySelectorAll('.goal-icon-btn').forEach((x) => x.classList.toggle('on', x === b));
+  });
+  $id('btn-goal-img').addEventListener('click', () => $id('goal-image').click());
+  $id('btn-goal-img-del').addEventListener('click', () => { goalImageTmp = null; renderGoalImagePreview(); });
+  $id('goal-image').addEventListener('change', async (e) => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    const dataUrl = await compressGoalImage(file);
+    if (dataUrl) {
+      goalImageTmp = dataUrl;
+      renderGoalImagePreview();
+    } else {
+      toast(t('dream.imgErr'));
+    }
+  });
+  $id('dream-grid').addEventListener('click', (e) => {
+    const card = e.target.closest('[data-goal-edit]');
+    if (card) openGoalModal(card.dataset.goalEdit);
+  });
+  $id('dream-done-grid').addEventListener('click', (e) => {
+    const card = e.target.closest('[data-goal-edit]');
+    if (card) openGoalModal(card.dataset.goalEdit);
+  });
+  $id('btn-pocket-add').addEventListener('click', () => openPocketModal(null));
+  $id('pocket-cancel').addEventListener('click', () => $id('modal-pocket').classList.add('hidden'));
+  $id('pocket-form').addEventListener('submit', submitPocketForm);
+  $id('modal-pocket').addEventListener('click', (e) => { if (e.target === $id('modal-pocket')) $id('modal-pocket').classList.add('hidden'); });
+  $id('pocket-icons').addEventListener('click', (e) => {
+    const b = e.target.closest('.goal-icon-btn');
+    if (!b) return;
+    $id('pocket-icons').querySelectorAll('.goal-icon-btn').forEach((x) => x.classList.toggle('on', x === b));
+  });
+  $id('pocket-colors').addEventListener('click', (e) => {
+    const b = e.target.closest('.pk-color-btn');
+    if (!b) return;
+    $id('pocket-colors').querySelectorAll('.pk-color-btn').forEach((x) => x.classList.toggle('on', x === b));
+  });
+  $id('pocket-grid').addEventListener('click', (e) => {
+    const add = e.target.closest('[data-pk-add]');
+    const take = e.target.closest('[data-pk-take]');
+    const tr = e.target.closest('[data-pk-transfer]');
+    const del = e.target.closest('[data-pk-del]');
+    if (add) openPocketMove('add', add.dataset.pkAdd);
+    if (take) openPocketMove('take', take.dataset.pkTake);
+    if (tr) openPocketMove('transfer', tr.dataset.pkTransfer);
+    if (del) deletePocket(del.dataset.pkDel);
+  });
+  $id('pocket-move-cancel').addEventListener('click', () => $id('modal-pocket-move').classList.add('hidden'));
+  $id('pocket-move-form').addEventListener('submit', submitPocketMoveForm);
+  $id('modal-pocket-move').addEventListener('click', (e) => { if (e.target === $id('modal-pocket-move')) $id('modal-pocket-move').classList.add('hidden'); });
+
   $id('goal-cancel').addEventListener('click', () => $id('modal-goal').classList.add('hidden'));
   $id('goal-form').addEventListener('submit', submitGoal);
   $id('modal-goal').addEventListener('click', (e) => { if (e.target === $id('modal-goal')) $id('modal-goal').classList.add('hidden'); });

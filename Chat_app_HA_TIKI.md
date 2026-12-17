@@ -634,3 +634,52 @@ tức thì · **persist qua reload** (cả 4 pref) · hero đổi format số th
 
 ### Chưa làm (chuyển GĐ 2)
 - Heo SVG thay emoji, XP/Level thật (Saving Game), Dream Board, Pockets/Chuyển hũ, Wrapped.
+
+---
+
+## C16. NÂNG CẤP LỚN - GĐ 2: Saving Game + Dream Board + Money Pockets (theo Nang cap.md)
+
+**Bối cảnh:** ND duyệt "Duyệt tiếp tục thực hiện" sau báo cáo GĐ 1. GĐ 2 = 3 tính năng cá nhân theo thứ tự master plan.
+
+**Cam kết:** (feat gd2-saving-game) — APP_VERSION **6.0**, SW `tietkiem-v13`.
+
+### 1. Saving Game (Feature 8 — hành trình phát triển heo đất)
+- **XP thuần từ data (idempotent)** — `computeXpEvents()` trong `js/gamification.js`: XP là hàm của dữ liệu hiện tại → sửa/xóa/khôi phục/đồng bộ **không bao giờ cộng trùng** (yêu cầu chống trùng của spec). Không cần ledger.
+- Quy tắc **v1** (`XP_RULE_VERSION = 1`, phiên bản hóa bằng hằng): ngày có giao dịch +10 · ngày có nạp +15 · tuần có ≥3 ngày giao dịch +20 · streak mốc 3/7/14/30 → +20/+50/+100/+200 · goal mốc 25/50/75% +30 mỗi mốc · goal hoàn thành +100 · backup +10/tháng. **XP không theo số tiền** (chống khuyến khích nạp quá khả năng — đúng spec).
+- **Level 1–50**: `xpNeedForLevel(k) = 100 + (k-1)*50`; tên cấp: Heo đất mới/chăm chỉ/kỷ luật/cao thủ/huyền thoại/huyền thoại tài chính (đúng mốc spec L1/5/10/20/30/50).
+- **14 huy hiệu** (BADGE_DEFS): first_tx, streak 3/7/14/30, goal_first, goal_done, week3, tổng 100k/1tr/5tr/10tr, qty 50 tờ, backup — grid hiển thị đạt/xám.
+- **Heo SVG tự vẽ** (spec: cấm emoji làm sản phẩm cuối): `pigSVG()` — thân/tai/chân/mũi 2 lỗ/má hồng/slot xu trên lưng/đuôi; **3 biểu cảm** theo tuần (happy ⌣ mắt / neutral / sad ⌢ + nước mắt), animation bob, **vương miện từ Lv 10**; dùng ở hero (thay 🐷, giữ co giãn theo tổng tiền) + panel Saving Game.
+- UI: panel **🐷 Saving Game** (Tổng quan, khu vực E): Lv badge gradient + rank + thanh XP + streak 🔥 + heo + hàng huy hiệu + "Xem thành tích →" → modal đầy đủ (14 badge + ghi chú quy tắc v1).
+
+### 2. Dream Board (Feature 9 — bản đồ ước mơ)
+- Goal schema mở rộng: `{name, target, icon, image, deadline, createdAt}`.
+- **Icon picker** 14 emoji nội bộ (✈️📱💻📚🚗🚨🎁🏡💍🎓🏖️🚲🎯🐷) — không dùng ảnh ngoài (đúng spec bản quyền).
+- **Upload ảnh tự nén**: canvas max 240px JPEG q0.6 (~10-15KB) — **không nhồi base64 lớn** (đúng spec), lưu trong settings.goals.
+- **Hạn hoàn thành** (date picker) → thẻ Dream đếm ngược "⏳ còn X ngày" / "⚠️ quá hạn X ngày".
+- Tab Mục tiêu có **seg view**: 📋 Danh sách / 🌙 Dream Board. Dream grid: ảnh/icon + % + còn lại + dự báo + deadline. **Mục tiêu hoàn thành → "🏆 Bộ sưu tập thành tích"** viền vàng (đúng spec lưu thành tích).
+- **Mốc tiến độ ăn mừng**: lần đầu đạt 25/50/75% → toast + pháo giấy (celebratedMilestones theo session, chống lặp).
+
+### 3. Money Pockets (Feature 10 — nhiều hũ tiền)
+- Schema: `/users/{uid}/pockets/{id} = {name, icon, color, target, alloc, createdAt}` + `/pocketLog` (phân bổ/chuyển/rút). Listener `value` node pockets trong `_watchUser` → reactive.
+- **Quy tắc kế toán bắt buộc (spec)**: hũ là **phân bổ ảo** — `unallocated = total − Σalloc` hiển thị luôn; Nạp hũ/Rút về/Chuyển giữa hũ **không tạo giao dịch thật** (test PK2-3 xác minh số tx không đổi); tổng tiền heo không đổi (PK2-4); **chặn vượt phân bổ** (PK5: modal giữ mở, toast lỗi); chặn rút vượt số dư hũ.
+- UI: section **🏦 Hũ tiền** trong tab Mục tiêu (quick action D thứ 4 đổi từ "Lịch tiết kiệm" → "🏦 Hũ tiền" theo wireframe "Chuyển hũ"): card hũ (icon + màu top-border + số tiền + % mục tiêu + bar) + 4 thao tác + **📜 lịch sử phân bổ** 5 mục gần nhất.
+- Màu hũ: 6 swatch hex cố định (green/blue/violet/gold/rose/teal).
+
+### Kiểm chứng (tổng **121 checks PASS**)
+| Test | Kết quả |
+|---|---|
+| **test-gd2c (mới, 23 checks)** — XP kỳ vọng từng bước (50 XP → goal done → 240 XP → Lv 2), badges, pig SVG hero+panel, dream collection/trophy/overdue, pockets tạo/nạp/chuyển/rút/log, **kế toán ảo** (tx không đổi, hero không đổi), chặn vượt phân bổ, 0 page error | **23/23** (user test) |
+| test-gd1b (GĐ1 redesign) | 25/25 |
+| test-gd1 (owner, read-only) | 18/18 |
+| test-gd2 (owner, goals/lock) | 26/26 |
+| test-accounting | 12/12 |
+| Regression owner 8 checks (6.392.000 ₫ / 10 tx nguyên vẹn) | 8/8 |
+| Screenshots mobile/desktop SG + Dream + Pockets | Đúng thiết kế |
+
+### Bug bắt được khi test
+- `submitGoal`/`submitPocketForm` crash `undefined.dataset.ico` khi không chọn icon (modal mới không có icon .on) → fix default 🎯/🏦 + null-safe; test-gd2 console error lộ ra.
+- `renderPockets` chỉ chạy khi switchTab → tạo hũ không hiện card cho tới khi chuyển tab → đưa vào `renderAll`.
+- Bài học: console error check (test-gd2 page.on('pageerror')) bắt được crash logic mà PASS/NFAIL UI không thấy.
+
+### Chưa làm (chuyển GĐ 3)
+- Money Coach (trợ lý phân tích), Future Simulator (mô phỏng tương lai), Money Wrapped (tổng kết hành trình).
