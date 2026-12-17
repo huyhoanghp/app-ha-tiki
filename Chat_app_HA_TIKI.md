@@ -543,3 +543,34 @@ tức thì · **persist qua reload** (cả 4 pref) · hero đổi format số th
 - Regression: test-gd1 **18/18 PASS** (gồm chart reuse + 0 console error).
 
 *(Phiên 5 hoàn thành toàn bộ 3 giai đoạn nâng cấp đã duyệt)*
+
+---
+
+## C14. NÂNG CẤP LỚN — GĐ 0: Audit & Củng cố nền tảng (theo Nang cap.md)
+
+**Bối cảnh:** ND cung cấp \Nang cap.md\ (master plan nâng cấp toàn diện: 7 tính năng mới + UI redesign + 5 giai đoạn). ND duyệt: GĐ 0 làm ngay, GĐ 1 dừng ở wireframe.
+
+**Cam kết:** \cc82082\ — APP_VERSION **5.8**, SW \	ietkiem-v11\.
+
+### Audit phát hiện & quyết định ND
+| # | Phát hiện | Quyết định ND | Kết quả |
+|---|---|---|---|
+| S1 | Mật khẩu thật trong repo công khai (tests + docs + git history) | **Chỉ làm sạch repo, KHÔNG đổi mật khẩu** | tests đọc \TEST_PASS\ env (thiếu → SKIP); docs thay bằng \••••••\ |
+| S2 | Mật khẩu Firebase lưu XOR/Base64 có thể khôi phục trong localStorage (bio-login) | **Giữ hành vi hiện tại** (ưu tiên tiện lợi) | Không đổi — rủi ro được ghi nhận |
+| S3 | PIN khóa app lưu plaintext, không giới hạn sai | **Hash PBKDF2 + sai 5 lần khóa 10 phút** | Đã làm (xem dưới) |
+| S4 | Firebase apiKey công khai | Chấp nhận (client config ≠ secret) | Rules đã kiểm chứng bằng test |
+
+### Đã thực hiện
+1. **Làm sạch mật khẩu**: 0 kết quả grep \hoangnh5\|123456\ trong repo (trừ git history — mật khẩu chưa đổi nên history vẫn chứa: ND đã được cảnh báo).
+2. **PIN hash**: \hashPinV2\ = PBKDF2-SHA256 100.000 vòng + salt 16 byte random (Web Crypto); lưu \2:<salt>:<hash>\. **Migrate trong suốt**: PIN cũ plaintext → verify đúng → tự nâng cấp lên hash. **Lockout**: sai 5 lần → \	k_lock_until\ = +10 phút (toast còn bao nhiêu phút), đúng PIN reset bộ đếm.
+3. **database.rules.json** vào repo (bản tham chiếu — Console là chính). Xác minh bằng test hành vi: \	est-isolation\ 4/4 PASS (user thường DENIED dữ liệu user khác / root / approvals người khác; admin đọc được tất cả).
+4. **Tài khoản test riêng** \hatiki.test.bot@gmail.com\ (uid \quqm3QpfleNcsNP6JyP1zzLJGgi1\, DB độc lập) — mọi test ghi/sửa/xóa chạy trên này.
+5. **test-accounting 12/12 PASS**: seed → tổng/số tờ đúng (bills = nạp − rút), add/edit/delete qua child listeners → tổng đúng, **bất biến kế toán** hero ≡ Σ(nạp−rút), backup export hợp lệ, xóa sạch → restore → dữ liệu quay về đúng.
+6. **Regression**: smoke ✓ + test-gd1 **18/18** + test-gd2 **26/26** (PIN mới S19-S23 PASS).
+
+### Flow hole ghi nhận (chưa sửa — chờ quyết định)
+- Tài khoản tạo qua API trực tiếp (không qua form đăng ký) không có entry \/approvals\ → \getApproval\ trả null → app cho vào. Rủi ro thấp (ai đó phải chủ động tạo account bằng code), sửa bằng rule \uth.uid\ tồn tại trong /approvals\ — cần cân nhắc user legacy khi làm GĐ 4.
+
+### Bài học
+- Test phải idempotent (wipe dữ liệu test user đầu mỗi run) — lần 1 chạy 2 lần bị cộng dồn dữ liệu.
+- Test sai kỳ vọng (bills = nạp − rút; sum sau xóa) ≠ bug app — bất biến kế toán ACC-6 giúp phân biệt ngay.
