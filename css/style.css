@@ -1020,6 +1020,66 @@ tfoot th { background: var(--thead-bg); color: var(--green-dark); }
 .pocket-move-info { background: var(--bg2); border-radius: 10px; padding: 10px 12px; font-size: 0.875rem; margin-bottom: 12px; }
 #pk-to { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--text); font: inherit; }
 
+/* ============ GIAI DOAN 3: COACH + SIMULATOR + WRAPPED ============ */
+.coach-list { display: flex; flex-direction: column; gap: 8px; }
+.coach-item {
+  display: flex; gap: 10px; align-items: flex-start;
+  background: var(--bg2); border-radius: 12px; padding: 10px 12px;
+  font-size: 0.8438rem; line-height: 1.45;
+  border-left: 4px solid var(--muted);
+}
+.coach-item .coach-ico { font-size: 1.125rem; line-height: 1.2; }
+.coach-good { border-left-color: var(--green); }
+.coach-warn { border-left-color: var(--gold); }
+.coach-tip { border-left-color: #8b5cf6; }
+.coach-info { border-left-color: #3b82f6; }
+.fs-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.fs-form label { display: flex; flex-direction: column; gap: 4px; font-size: 0.7813rem; font-weight: 700; color: var(--muted); }
+.fs-form input { padding: 9px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); color: var(--text); font: inherit; }
+.fs-result { font-size: 0.875rem; margin-bottom: 10px; }
+.fs-final { font-weight: 800; color: var(--green-dark); }
+.fs-goal-line { margin-bottom: 6px; font-weight: 700; }
+.fs-goal-line.warn { color: var(--gold); }
+.fs-withdraw-note { font-size: 0.7813rem; color: var(--muted); margin-top: 4px; }
+.fs-assume { font-size: 0.7188rem; color: var(--muted); margin-top: 8px; line-height: 1.5; }
+.fs-actions { margin-top: 10px; }
+.fs-scenarios { margin-top: 12px; }
+.fs-sc-title { font-size: 0.8125rem; font-weight: 800; color: var(--muted); margin-bottom: 6px; }
+.fs-sc-row {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  font-size: 0.8125rem; padding: 7px 2px; border-bottom: 1px dashed var(--border);
+}
+.modal-wrapped { max-width: 420px; }
+.wr-range-seg { display: flex; gap: 6px; margin-bottom: 12px; }
+.wr-range-seg button {
+  flex: 1; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border);
+  background: var(--card); color: var(--text); font: inherit; font-weight: 700; font-size: 0.8125rem; cursor: pointer;
+}
+.wr-range-seg button.on { background: var(--green); color: #fff; border-color: var(--green); }
+.wr-range-seg.small button { padding: 6px 8px; font-size: 0.7188rem; }
+.wr-stage { min-height: 240px; }
+.wr-page { text-align: center; padding: 8px 4px; }
+.wr-page .wr-ico { font-size: 2rem; }
+.wr-page h2 { font-size: 1.125rem; margin: 8px 0 12px; }
+.wr-big { font-size: 1.5rem; font-weight: 900; color: var(--green-dark); }
+.wr-pig svg { width: 120px; height: 120px; margin: 8px auto; display: block; }
+.wr-sub { font-size: 0.875rem; color: var(--muted); margin-top: 10px; }
+.wr-stats { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 8px 0; }
+.wr-stat { background: var(--bg2); border-radius: 12px; padding: 10px 14px; min-width: 84px; }
+.wr-stat b { display: block; font-size: 1.0625rem; }
+.wr-stat small { font-size: 0.7188rem; color: var(--muted); }
+.wr-badge-row { font-size: 1.5rem; letter-spacing: 4px; }
+.wr-best { margin-top: 10px; font-size: 0.8438rem; background: var(--bg2); border-radius: 10px; padding: 8px 10px; }
+.wr-goal-done { font-size: 0.9375rem; font-weight: 800; margin-bottom: 6px; }
+.wr-empty { font-size: 0.8438rem; color: var(--muted); }
+.wr-moment { font-size: 0.875rem; background: var(--bg2); border-radius: 10px; padding: 10px 12px; margin-bottom: 6px; }
+.wr-thanks { margin-top: 14px; font-size: 0.8125rem; font-style: italic; color: var(--muted); }
+.wr-nav { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.wr-nav .btn { min-width: 92px; }
+.wr-dots { display: flex; gap: 5px; flex: 1; justify-content: center; }
+.wr-share-box { margin-top: 14px; border-top: 1px dashed var(--border); padding-top: 12px; }
+.wr-share-title { font-size: 0.7813rem; font-weight: 800; color: var(--muted); margin-bottom: 8px; }
+
 /* ============ PRINT ============ */
 @media print {
   body { background: #fff; color: #111; }

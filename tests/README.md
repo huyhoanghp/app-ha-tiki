@@ -22,6 +22,7 @@ node <thư-mục-playwright>\run.js tests\test-gd1.js  # GĐ1 cũ: hero/skeleton
 node <thư-mục-playwright>\run.js tests\test-gd2.js  # GĐ2: mục tiêu/heatmap/backup/khoá app (26 checks)
 node <thư-mục-playwright>\run.js tests\test-gd1b.js # GĐ1 redesign: bottom nav/nhập nhanh/undo/thùng rác/onboarding (25 checks, user test)
 node <thư-mục-playwright>\run.js tests\test-gd2c.js # GĐ2: Saving Game XP/dream board/pockets kế toán ảo (23 checks, user test)
+node <thư-mục-playwright>\run.js tests\test-gd3.js # GĐ3: Money Coach/mô phỏng tương lai/Wrapped (19 checks, user test)
 node <thư-mục-playwright>\run.js tests\test-accounting.js # bất biến kế toán (12 checks, user test, tự wipe đầu run)
 node <thư-mục-playwright>\run.js tests\test-isolation.js  # phân quyền DB (cần TEST_PASS + TEST_PASS2)
 ```

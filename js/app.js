@@ -17,7 +17,7 @@ const DEFAULT_SETTINGS = {
   lastBackup: ''
 };
 
-const APP_VERSION = '6.0';
+const APP_VERSION = '6.1';
 const APP_UPDATED = '17/12/2026';
 
 const INVENTORY = [

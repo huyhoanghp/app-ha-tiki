@@ -683,3 +683,38 @@ tức thì · **persist qua reload** (cả 4 pref) · hero đổi format số th
 
 ### Chưa làm (chuyển GĐ 3)
 - Money Coach (trợ lý phân tích), Future Simulator (mô phỏng tương lai), Money Wrapped (tổng kết hành trình).
+
+---
+
+## C17. NÂNG CẤP LỚN - GĐ 3: Money Coach + Future Simulator + Money Wrapped (theo Nang cap.md)
+
+**Bối cảnh:** ND duyệt tiếp sau GĐ 2. GĐ 3 = 3 tính năng trợ lý và phân tích thông minh, JS thuần 100% (không API AI trả phí - đúng ràng buộc spec).
+
+**Cam kết:** (feat gd3-coach) — APP_VERSION **6.1**, SW `tietkiem-v14`. Toàn bộ đặt trong tab **Phân tích**.
+
+### 1. Money Coach (Feature 4 - trợ lý phân tích)
+- `computeCoachInsights()` trong `js/coach.js` — **rule-based thuần túy** từ Firebase data: so sánh chi tháng này vs trước (±10% → cảnh báo/khen), tuần trống, streak tốt, nguồn tiền top, mục đích chi top, rút bất thường (≥2× trung bình lịch sử), tiến độ mục tiêu ("thêm 50k/tuần → sớm hơn ~X tuần"), đề xuất thử thách theo level (3 ngày → 3 ngày/tuần → chuỗi 7/14/30).
+- Giọng điệu đúng spec: KHÔNG phán xét, KHÔNG lời khuyên chắc chắn (dùng "có thể/nếu"), 4 loại card màu (good/warn/tip/info).
+
+### 2. Future Simulator (Feature 5 - mô phỏng tương lai)
+- Input: số tiền/kỳ, tần suất (tuần/tháng - combo), số kỳ, mục tiêu đích (combo goals), khoản rút dự kiến + kỳ rút.
+- `fsSimulate()`: cộng dồn tuyến tính từ số dư thật → điểm từng kỳ → **line chart Chart.js** + số dư cuối + "đạt mục tiêu tại kỳ thứ N" / cảnh báo chưa đạt.
+- **Tách khỏi giao dịch thật (bắt buộc spec)**: kịch bản lưu **localStorage `tk_scenarios`** (max 5) — test xác minh số giao dịch trong DB không đổi khi mô phỏng/lưu.
+- Hiển thị rõ giả định + giới hạn: "cộng dồn tuyến tính, không lãi, tham khảo, không phải lời khuyên tài chính, không ảnh hưởng dữ liệu thật".
+
+### 3. Money Wrapped (Feature 6 - tổng kết hành trình)
+- Modal story **6 trang** đúng spec: Mở đầu (heo SVG + tổng) → Thành tích (Lv/tier/XP/badges) → Con số (nạp/rút/ngày tiết kiệm/kỳ tươi nhất) → Hành trình mục tiêu (done + đang chạy) → Khoảnh khắc tự hào (nạp lớn nhất) → Lời chúc.
+- Phạm vi: **tháng này / năm nay** (seg). Nút 🎁 đặt trong hàng actions tab Phân tích.
+- **Chia sẻ on-device (bắt buộc spec)**: canvas 720×1000 vẽ trang hiện tại → `navigator.share` (nếu hỗ trợ) hoặc tải ảnh PNG. **3 mức quyền riêng tư**: Đầy đủ / Ẩn số tiền (mask "•••") / Chỉ huy hiệu (Lv + badge icons). Không mặc định công khai số dư/giao dịch.
+- Bug fix trong lúc test: `URL.revokeObjectURL` gọi ngay sau `a.click()` hủy download → delay 10s.
+
+### Kiểm chứng (tổng **98 checks PASS** local)
+| Test | Kết quả |
+|---|---|
+| **test-gd3 (mới, 19 checks)** — coach render đúng nội dung, sim 2tr+500k×4=4tr, goal hit kỳ 6, rút kỳ 2 → 5tr, localStorage lưu/hiển thị, **DB không đổi (2 tx)**, wrapped 6 trang/năm 2026/2tr nạp, privacy seg, ảnh Story tải về, XP bất biến qua mô phỏng, 0 page error | **19/19** (user test) |
+| test-gd2c (GĐ2 regression) | 23/23 |
+| test-gd1b (GĐ1 regression) | 25/25 |
+| test-accounting | 12/12 |
+
+### Chưa làm (chuyển GĐ 4)
+- Saving Together (thử thách cùng bạn bè) + các tính năng còn lại của master plan.

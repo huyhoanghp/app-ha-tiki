@@ -28,6 +28,13 @@ function comboItemsFor(id) {
     { value: 'nap', label: t('combo.nap') },
     { value: 'rut', label: t('combo.rut') }
   ];
+  if (id === 'fs-freq') return [
+    { value: 'week', label: t('fs.perWeek') },
+    { value: 'month', label: t('fs.perMonth') }
+  ];
+  if (id === 'fs-goal') return [
+    { value: '', label: t('ph.none') }
+  ].concat((state.settings.goals || []).map((g) => ({ value: g.id, label: g.name })));
   return [];
 }
 
@@ -319,6 +326,8 @@ function switchTab(name) {
   if (name === 'phantich') {
     renderReport();
     if (typeof renderReportCharts === 'function') renderReportCharts();
+    if (typeof renderCoach === 'function') renderCoach();
+    if (typeof renderSimSection === 'function') renderSimSection();
   }
   if (name === 'canhan') renderMe();
   window.scrollTo({ top: 0 });
@@ -1218,6 +1227,50 @@ function bindUI() {
   $id('btn-copy').addEventListener('click', copyReport);
   $id('btn-csv').addEventListener('click', exportCSV);
   $id('btn-xlsx').addEventListener('click', exportXLSX);
+  $id('btn-wrapped').addEventListener('click', () => { if (typeof openWrapped === 'function') openWrapped(); });
+
+  ['fs-amount', 'fs-periods', 'fs-withdraw', 'fs-withdraw-after'].forEach((id) => {
+    $id(id).addEventListener('input', () => {
+      clearTimeout(window.__fsTimer);
+      window.__fsTimer = setTimeout(() => { if (typeof renderSim === 'function') renderSim(); }, 200);
+    });
+  });
+  ['fs-freq', 'fs-goal'].forEach((id) => {
+    $id(id).addEventListener('combochange', () => { if (typeof renderSim === 'function') renderSim(); });
+  });
+  $id('btn-fs-save').addEventListener('click', () => { if (typeof fsSaveScenario === 'function') fsSaveScenario(); });
+  $id('fs-scenarios').addEventListener('click', (e) => {
+    const del = e.target.closest('[data-fs-del]');
+    if (!del || typeof fsReadScenarios !== 'function') return;
+    const list = fsReadScenarios();
+    list.splice(parseInt(del.dataset.fsDel, 10), 1);
+    fsSaveScenarios(list);
+    renderFsScenarios();
+  });
+
+  $id('wr-range').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-r]');
+    if (!b) return;
+    wrRange = b.dataset.r;
+    document.querySelectorAll('#wr-range button').forEach((x) => x.classList.toggle('on', x === b));
+    wrPage = 1;
+    renderWrapped();
+  });
+  $id('wr-share-privacy').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-v]');
+    if (!b) return;
+    wrPrivacy = b.dataset.v;
+    renderWrappedShare();
+  });
+  $id('wr-prev').addEventListener('click', () => { if (wrPage > 1) { wrPage--; renderWrapped(); } });
+  $id('wr-next').addEventListener('click', () => {
+    const total = wrPages().length;
+    if (wrPage < total) { wrPage++; renderWrapped(); }
+    else $id('modal-wrapped').classList.add('hidden');
+  });
+  $id('wr-close').addEventListener('click', () => $id('modal-wrapped').classList.add('hidden'));
+  $id('modal-wrapped').addEventListener('click', (e) => { if (e.target === $id('modal-wrapped')) $id('modal-wrapped').classList.add('hidden'); });
+  $id('btn-wr-share').addEventListener('click', () => { if (typeof wrShare === 'function') wrShare(); });
   $id('btn-print').addEventListener('click', () => {
     fillPrintMeta();
     const wasDark = isDarkTheme();

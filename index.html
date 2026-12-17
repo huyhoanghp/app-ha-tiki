@@ -228,6 +228,47 @@
       </div>
       <div class="panel-title" data-i18n="panel.report">📊 Báo cáo tổng hợp</div>
       <div class="report-period" id="report-period-cards"></div>
+      <div class="chart-section coach-section no-print">
+        <h2 data-i18n="coach.title">🧠 Money Coach — trợ lý phân tích</h2>
+        <div id="coach-list" class="coach-list"></div>
+      </div>
+      <div class="chart-section fs-section no-print">
+        <h2 data-i18n="fs.title">🔮 Mô phỏng tương lai</h2>
+        <div class="fs-form">
+          <label><span data-i18n="fs.amount">Tiết kiệm mỗi kỳ</span>
+            <input type="number" id="fs-amount" min="0" step="1000" placeholder="100000">
+          </label>
+          <label><span data-i18n="fs.freq">Tần suất</span>
+            <div class="combo" id="fs-freq-combo">
+              <input type="text" id="fs-freq" class="combo-input" readonly data-value="week">
+              <span class="combo-btn">▾</span>
+              <div class="combo-menu hidden" id="fs-freq-menu"></div>
+            </div>
+          </label>
+          <label><span data-i18n="fs.periods">Số kỳ</span>
+            <input type="number" id="fs-periods" min="1" max="120" value="8">
+          </label>
+          <label><span data-i18n="fs.goal">Đến mục tiêu</span>
+            <div class="combo" id="fs-goal-combo">
+              <input type="text" id="fs-goal" class="combo-input" readonly data-i18n-ph="ph.none" placeholder="Không" data-value="">
+              <span class="combo-btn">▾</span>
+              <div class="combo-menu hidden" id="fs-goal-menu"></div>
+            </div>
+          </label>
+          <label><span data-i18n="fs.withdraw">Khoản rút dự kiến</span>
+            <input type="number" id="fs-withdraw" min="0" step="1000" placeholder="0">
+          </label>
+          <label><span data-i18n="fs.withdrawAfter">Rút sau kỳ thứ</span>
+            <input type="number" id="fs-withdraw-after" min="0" max="120" value="0">
+          </label>
+        </div>
+        <div id="fs-result" class="fs-result"></div>
+        <div id="fs-chart-wrap" class="chart-box hidden" style="height:220px"><canvas id="chart-sim"></canvas></div>
+        <div class="fs-actions">
+          <button type="button" class="btn btn-primary" id="btn-fs-save" data-i18n="fs.saveBtn">💾 Lưu kịch bản</button>
+        </div>
+        <div id="fs-scenarios" class="fs-scenarios"></div>
+      </div>
       <div class="chart-section">
         <h2 data-i18n="ana.title">🔍 Phân tích nguồn tiền &amp; mục đích chi</h2>
         <div class="ana-grid">
@@ -268,6 +309,7 @@
         <div class="table-scroll"><table class="report-table" id="table-year"></table></div>
       </div>
       <div class="report-actions no-print">
+        <button class="btn btn-gold" id="btn-wrapped" data-i18n="btn.wrapped">🎁 Money Wrapped</button>
         <button class="btn btn-primary" id="btn-email" data-i18n="btn.email">📧 Gửi báo cáo email</button>
         <button class="btn btn-gold" id="btn-xlsx" data-i18n="btn.xlsx">📊 Xuất XLSX (báo cáo đẹp)</button>
         <button class="btn btn-ghost" id="btn-copy" data-i18n="btn.copy">📋 Sao chép</button>
@@ -687,6 +729,32 @@
   </div>
 </div>
 
+<div class="modal-backdrop hidden" id="modal-wrapped">
+  <div class="modal modal-wrapped">
+    <div class="modal-header" data-i18n="wr.title">🎁 Money Wrapped</div>
+    <div class="modal-body">
+      <div class="wr-range-seg" id="wr-range">
+        <button type="button" data-r="month" class="on" data-i18n="wr.rangeMonth">Tháng này</button>
+        <button type="button" data-r="year" data-i18n="wr.rangeYear">Năm nay</button>
+      </div>
+      <div id="wr-stage" class="wr-stage"></div>
+      <div class="wr-nav">
+        <button type="button" class="btn btn-ghost hidden" id="wr-prev">←</button>
+        <div class="wr-dots" id="wr-dots"></div>
+        <button type="button" class="btn btn-primary" id="wr-next"></button>
+      </div>
+      <div class="wr-share-box">
+        <div class="wr-share-title" data-i18n="wr.shareTitle">Chia sẻ (xử lý ngay trên máy)</div>
+        <div class="wr-range-seg small" id="wr-share-privacy"></div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-gold" id="btn-wr-share" data-i18n="wr.shareBtn">📸 Tạo ảnh Story</button>
+          <button type="button" class="btn btn-ghost" id="wr-close" data-i18n="btn.close">Đóng</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="modal-backdrop hidden" id="modal-pocket">
   <div class="modal modal-small">
     <div class="modal-header" id="modal-pocket-title">🏦 Thêm hũ</div>
@@ -753,6 +821,7 @@
   <script src="js/firebase-config.js"></script>
   <script src="js/app.js"></script>
   <script src="js/gamification.js"></script>
+  <script src="js/coach.js"></script>
   <script src="js/i18n.js"></script>
   <script src="js/ui-settings.js"></script>
   <script src="js/ui-widgets.js"></script>
