@@ -14,11 +14,25 @@ node tools\static-server.js .   # hoặc bất kỳ static server nào trỏ v�
 ## Chạy
 
 ```powershell
+# Bắt buộc: đặt mật khẩu qua env — KHÔNG lưu mật khẩu trong repo (GĐ0.1)
+$env:TEST_PASS = '<mật khẩu tài khoản test>'
 $env:BASE_URL = 'http://localhost:8123'
 node <thư-mục-playwright>\run.js tests\smoke.js     # đăng nhập + tổng tiền + 0 lỗi console
 node <thư-mục-playwright>\run.js tests\test-gd1.js  # GĐ1: hero/skeleton/offline/theme (18 checks)
 node <thư-mục-playwright>\run.js tests\test-gd2.js  # GĐ2: mục tiêu/heatmap/backup/khoá app (26 checks)
 ```
+
+Thiếu `TEST_PASS` → test tự SKIP, không lỗi.
+
+## Database Rules
+
+`database.rules.json` ở thư mục gốc là **bản tham chiếu** các rules đang chạy trên Firebase Console (đã xác minh bằng `test-isolation`: user thường không đọc được dữ liệu user khác, admin đọc được tất cả). Khi sửa rules: sửa trong Console là chính, cập nhật lại file này để đồng bộ.
+
+## Tài khoản test
+
+- Tests CRUD/accounting chạy trên **tài khoản test riêng** (`hatiki.test.bot@gmail.com`), không đụng dữ liệu thật của ND.
+- Test chỉ đọc (smoke, tick biểu đồ) có thể chạy trên tài khoản thật.
+- **Cấm** test ghi/sửa/xóa trên dữ liệu thật — sự cố 17/12/2026 đã mất 230.000₫ dữ liệu kiểm kê.
 
 ## Lưu ý QUAN TRỌNG
 

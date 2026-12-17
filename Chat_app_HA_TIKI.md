@@ -67,7 +67,7 @@
 | # | Yêu cầu | Phiên | Trạng thái |
 |---|---|---|---|
 | 1 | Đăng nhập email/mật khẩu, Rules giới hạn email | 1–2 | ✅ |
-| 2 | Tài khoản phụ `anhnhh150612@gmail.com` / `123456` | 3 | ✅ |
+| 2 | Tài khoản phụ `anhnhh150612@gmail.com` / `•••••• (mật khẩu do ND tự quản — đã loại khỏi repo theo GĐ0 2026-12-17)` | 3 | ✅ |
 | 3 | Đổi mật khẩu ngay trong app (⚙️ Cài đặt) | 3 | ✅ |
 | 4 | Đăng nhập sinh trắc học (WebAuthn) | 3 | ✅ |
 | 5 | **Fix sinh trắc lỗi trên Android (Redmi/Xiaomi)** → fallback **PIN nhanh 4–6 số** tự tạo trong app | 5 | ✅ |
@@ -152,7 +152,7 @@ Redmi Note 12 khi Google gửi xác minh 2 bước):
 
 ## PHIÊN 3 (01/11/2026): Tài khoản phụ + đổi mật khẩu + theme + sinh trắc
 
-**Yêu cầu:** (1) tài khoản phụ `anhnhh150612@gmail.com`/`123456`; (2) đổi mật khẩu trong app;
+**Yêu cầu:** (1) tài khoản phụ `anhnhh150612@gmail.com`/`•••••• (đã loại khỏi repo)`; (2) đổi mật khẩu trong app;
 (3) theme sáng/tối chuẩn màu; (4) đăng nhập sinh trắc học.
 
 **Đã làm:** tạo user phụ bằng Firebase REST API · Rules cho phép cả 2 email ·
@@ -386,7 +386,7 @@ tức thì · **persist qua reload** (cả 4 pref) · hero đổi format số th
 | Repo | https://github.com/huyhoanghp/app-ha-tiki (branch `master`, public, GitHub Pages) |
 | Firebase project | `apptietkiem` |
 | RTDB | `https://apptietkiem-default-rtdb.asia-southeast1.firebasedatabase.app` (asia-southeast1) |
-| Auth | Email/Password: `huyhoanghp@gmail.com` (chủ, mật khẩu ND tự quản) + `anhnhh150612@gmail.com` (`123456` mặc định) |
+| Auth | Email/Password: `huyhoanghp@gmail.com` (chủ, mật khẩu ND tự quản) + `anhnhh150612@gmail.com` (`••••••`) mặc định) |
 | RTDB Rules | `.read`/`.write`: `auth != null && auth.token.email in ['huyhoanghp@gmail.com','anhnhh150612@gmail.com']` |
 | GCP session | `C:\Users\NGUYEN~1\AppData\Local\Temp\codev\gcp-state.json` (storageState Playwright, dùng lại cho console) |
 

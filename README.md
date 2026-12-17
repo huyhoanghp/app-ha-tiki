@@ -1,4 +1,4 @@
-# 💰 App Tiết Kiệm — HA TIKI
+﻿# 💰 App Tiết Kiệm — HA TIKI
 
 Webapp quản lý tiền tiết kiệm (heo đất tiền mặt) — HTML + CSS + JS thuần,
 lưu trữ **Firebase Realtime Database**, triển khai **GitHub Pages**.
@@ -57,7 +57,7 @@ npx http-server -p 8080
 | Tài khoản | Mật khẩu mặc định | Ghi chú |
 |---|---|---|
 | `huyhoanghp@gmail.com` | (ND tự đặt) | Chủ sở hữu |
-| `anhnhh150612@gmail.com` | `123456` | Nên đổi ngay trong app: ⚙️ Cài đặt → 🔑 Đổi mật khẩu |
+| `anhnhh150612@gmail.com` | `••••••` | Nên đổi ngay trong app: ⚙️ Cài đặt → 🔑 Đổi mật khẩu |
 
 Muốn thêm tài khoản khác: tạo user trong Firebase Authentication rồi thêm email vào
 Rules ở trên (thay cả 2 dòng `.read` và `.write`).

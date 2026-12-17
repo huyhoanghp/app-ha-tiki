@@ -15,7 +15,7 @@ const DEFAULT_SETTINGS = {
   purposes: ['Mua sắm', 'Chi tiêu cá nhân', 'Quà tặng', 'Khác']
 };
 
-const APP_VERSION = '5.7';
+const APP_VERSION = '5.8';
 const APP_UPDATED = '13/12/2026';
 
 const INVENTORY = [

@@ -1,4 +1,4 @@
-# 📖 HƯỚNG DẪN SỬ DỤNG — App Tiết Kiệm
+﻿# 📖 HƯỚNG DẪN SỬ DỤNG — App Tiết Kiệm
 
 > App quản lý heo đất tiền tiết kiệm của **NGUYỄN HOÀNG HẢI ANH**
 > 🌐 Mở app: **https://huyhoanghp.github.io/app-ha-tiki/**
@@ -12,7 +12,7 @@
   | Tài khoản | Mật khẩu mặc định |
   |---|---|
   | `huyhoanghp@gmail.com` | (ND tự đặt) |
-  | `anhnhh150612@gmail.com` | `123456` ⚠️ nên đổi ngay |
+  | `anhnhh150612@gmail.com` | `••••••` | ⚠️ nên đổi ngay |
 - **Đăng nhập bằng sinh trắc học**: đăng nhập 1 lần bằng mật khẩu → ⚙️ Cài đặt →
   tick 👆 *Đăng nhập bằng sinh trắc học* + nhập mật khẩu hiện tại → Lần sau chỉ cần
   quét vân tay / khuôn mặt / PIN (Windows Hello, Touch ID, Face ID).

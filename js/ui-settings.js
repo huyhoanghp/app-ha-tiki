@@ -412,7 +412,68 @@ function restoreFileSelected(e) {
 
 const LOCK_KEY = 'tk_lock_enabled';
 const LOCK_PIN_KEY = 'tk_lock_pin';
+const LOCK_FAILS_KEY = 'tk_lock_fails';
+const LOCK_UNTIL_KEY = 'tk_lock_until';
 let lockHiddenAt = 0;
+
+async function hashPinV2(pin, saltB64) {
+  const enc = new TextEncoder();
+  const keyMat = await crypto.subtle.importKey('raw', enc.encode(String(pin)), 'PBKDF2', false, ['deriveBits']);
+  const salt = Uint8Array.from(atob(saltB64), (c) => c.charCodeAt(0));
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: salt, iterations: 100000 }, keyMat, 256);
+  let bin = '';
+  new Uint8Array(bits).forEach((b) => { bin += String.fromCharCode(b); });
+  return btoa(bin);
+}
+
+async function setLockPin(pin) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  let sb = '';
+  salt.forEach((b) => { sb += String.fromCharCode(b); });
+  const saltB64 = btoa(sb);
+  const hash = await hashPinV2(pin, saltB64);
+  localStorage.setItem(LOCK_KEY, '1');
+  localStorage.setItem(LOCK_PIN_KEY, 'v2:' + saltB64 + ':' + hash);
+  localStorage.removeItem(LOCK_FAILS_KEY);
+  localStorage.removeItem(LOCK_UNTIL_KEY);
+}
+
+async function verifyLockPin(pin) {
+  const stored = localStorage.getItem(LOCK_PIN_KEY) || '';
+  if (stored.startsWith('v2:')) {
+    const parts = stored.split(':');
+    return (await hashPinV2(pin, parts[1])) === parts[2];
+  }
+  if (stored && pin === stored) {
+    try { await setLockPin(pin); } catch (e) {}
+    return true;
+  }
+  return false;
+}
+
+function lockFailsGet() {
+  return parseInt(localStorage.getItem(LOCK_FAILS_KEY) || '0', 10) || 0;
+}
+
+function lockUntilGet() {
+  return parseInt(localStorage.getItem(LOCK_UNTIL_KEY) || '0', 10) || 0;
+}
+
+function lockRegisterFail() {
+  const n = lockFailsGet() + 1;
+  try {
+    localStorage.setItem(LOCK_FAILS_KEY, String(n));
+    if (n >= 5) {
+      localStorage.setItem(LOCK_UNTIL_KEY, String(Date.now() + 10 * 60 * 1000));
+      localStorage.removeItem(LOCK_FAILS_KEY);
+    }
+  } catch (e) {}
+  return n;
+}
+
+function lockClearFails() {
+  try { localStorage.removeItem(LOCK_FAILS_KEY); } catch (e) {}
+}
 
 function lockEnabled() {
   try { return localStorage.getItem(LOCK_KEY) === '1' && localStorage.getItem(LOCK_PIN_KEY); } catch (e) { return false; }
@@ -424,6 +485,12 @@ function showLockScreen() {
 }
 
 async function unlockFlow() {
+  const remainMs = lockUntilGet() - Date.now();
+  if (remainMs > 0) {
+    const mins = Math.ceil(remainMs / 60000);
+    toast(t('lock.lockedOut', { n: mins }));
+    return;
+  }
   const bio = bioGetAll()[state.user && state.user.email];
   if (bio && bio.credId) {
     try {
@@ -439,6 +506,7 @@ async function unlockFlow() {
       });
       $id('lock-screen').classList.add('hidden');
       window.__unlocked = true;
+      lockClearFails();
       touchSession();
       return;
     } catch (err) {
@@ -446,12 +514,19 @@ async function unlockFlow() {
     }
   }
   const pin = await openPinModal('login');
-  if (pin && pin === localStorage.getItem(LOCK_PIN_KEY)) {
+  if (pin && await verifyLockPin(pin)) {
     $id('lock-screen').classList.add('hidden');
     window.__unlocked = true;
+    lockClearFails();
     touchSession();
   } else if (pin) {
-    toast(t('pin.wrong'));
+    const fails = lockRegisterFail();
+    const remainMs2 = lockUntilGet() - Date.now();
+    if (remainMs2 > 0) {
+      toast(t('lock.lockedOut', { n: Math.ceil(remainMs2 / 60000) }));
+    } else {
+      toast(t('lock.attemptsLeft', { n: 5 - fails }));
+    }
   }
 }
 
@@ -483,9 +558,12 @@ async function toggleLockSetting(enabled) {
     return;
   }
   try {
-    localStorage.setItem(LOCK_KEY, '1');
-    localStorage.setItem(LOCK_PIN_KEY, pin);
-  } catch (e) {}
+    await setLockPin(pin);
+  } catch (e) {
+    $id('st-lock').checked = false;
+    toast('❌ ' + e.message);
+    return;
+  }
   updateLockNote();
   toast(t('lock.enabled'));
 }

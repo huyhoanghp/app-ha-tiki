@@ -1,3 +1,9 @@
+(function () {
+  if (!process.env.TEST_PASS) {
+    console.log('SKIP: dat TEST_PASS va BASE_URL env de chay test (khong luu mat khau trong repo - GĐ0.1)');
+    process.exit(0);
+  }
+})(); /* TEST_PASS guard */
 ﻿const { chromium } = require('playwright');
 
 (async () => {
@@ -19,7 +25,7 @@
     await page.goto(process.env.BASE_URL + '/index.html?nc=' + Date.now(), { waitUntil: 'domcontentloaded' });
     await page.waitForTimeout(2500);
     await page.fill('#login-email', 'huyhoanghp@gmail.com');
-    await page.fill('#login-pass', 'hoangnh5');
+    await page.fill('#login-pass', process.env.TEST_PASS);
     await page.click('#login-btn');
     await page.waitForTimeout(400);
     // skeleton before data loads? data may load fast; check skeleton elements exist in CSS or already replaced
