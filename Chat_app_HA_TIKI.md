@@ -718,3 +718,24 @@ tức thì · **persist qua reload** (cả 4 pref) · hero đổi format số th
 
 ### Chưa làm (chuyển GĐ 4)
 - Saving Together (thử thách cùng bạn bè) + các tính năng còn lại của master plan.
+
+---
+
+## C18. BÁO CÁO TÌNH TRẠNG DỰ ÁN (17/12/2026) — theo yêu cầu ND
+
+### Đã hoàn thành (lộ trình 5 giai đoạn: GĐ 0-3 xong)
+| Giai đoạn | Nội dung | Phiên bản | Commit | Live |
+|---|---|---|---|---|
+| GĐ 0 (C14) | Audit & củng cố: làm sạch secrets khỏi repo (ND quyết không đổi mật khẩu), tài khoản test riêng (hatiki.test.bot), backup trước can thiệp, regression 8 checks | v5.8 | d062588 | OK |
+| GĐ 1 (C15) | Redesign UX: bottom-nav 5 mục + sidebar desktop, FAB nhập nhanh (chia mệnh giá thông minh), thùng rác + hoàn tác 6s, onboarding 5 bước, chuông thông báo, stats strip | v5.9 / sw v12 | edc32b8 | OK |
+| GĐ 2 (C16) | Saving Game (XP thuần từ data — chống cộng trùng, Lv 1-50, 14 huy hiệu, heo SVG 3 biểu cảm + vương miện), Dream Board (icon/ảnh nén/deadline/pháo giấy mốc 25-50-75%/bộ sưu tập 🏆), Money Pockets (phân bổ ảo — kế toán bất biến, chuyển hũ, log) | v6.0 / sw v13 | 678807f | OK |
+| GĐ 3 (C17) | Money Coach (rule-based, không API AI, không phán xét), Future Simulator (kịch bản localStorage tách khỏi giao dịch thật + chart + disclaimer), Money Wrapped (story 6 trang + ảnh Story on-device 3 mức riêng tư) | v6.1 / sw v14 | 4d331cc | OK |
+
+- Kiểm thử tích lũy: 121 checks (đến GĐ 2) + 98 checks (GĐ 3) + live verify owner 10/10 — ALL PASS. Data thật 6.392.000 ₫ / 10 giao dịch nguyên vẹn sau từng đợt test.
+- Tài liệu: C14-C17 đầy đủ; huong-dan.html mục 13-18 (Saving Game, Dream Board, Pockets, Coach, Simulator, Wrapped); tests/README.md cập nhật 6 test.
+- Xác minh encoding C17: UTF-8 chuẩn, không hỏng ký tự.
+
+### Còn chờ (chưa làm — cần ND duyệt/phê duyệt tiếp)
+1. **GĐ 4 — Saving Together (Feature 7)**: thử thách tiết kiệm cùng bạn bè. Chưa triển khai vì spec yêu cầu thiết kế kỹ TRƯỚC: schema nhiều user, Security Rules nhóm, luồng mời/tham gia/rời nhóm, quyền riêng tư (chỉ chia sẻ tỷ lệ hoàn thành, không lộ số dư/giao dịch), chống giả mạo dữ liệu. Gợi ý phương án: node `/challenges` riêng + chấm điểm server-side bằng bản sao tổng tiền (không cho member ghi lẫn nhau). Chờ ND duyệt mới thiết kế chi tiết + báo cáo phương án.
+2. **Kiểm kê phụ sau GĐ 4 (chưa lên lịch)**: Performance audit (mục 22), Accessibility (mục 23), Migration/Offline nâng cao (mục 17-18 — hiện đã có SW offline cơ bản + normalizeData tự chuyển đổi).
+3. Firebase Security Rules: file database.rules.json đã có từ C8 (mỗi user chỉ đọc/ghi CSDL của mình; owner duyệt đăng ký). Đã xác minh nội dung ngày 17/12/2026 — khuyến nghị ND mở Firebase Console đối chiếu rules đã publish.
