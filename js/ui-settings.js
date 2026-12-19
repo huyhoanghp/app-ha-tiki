@@ -43,6 +43,7 @@ function initUiPrefs() {
 
 async function persistSettings(patch) {
   Object.assign(state.settings, patch);
+  bumpDataVer();
   try { await store.saveSettings(state.settings); } catch (e) {}
 }
 
@@ -361,8 +362,12 @@ async function doBackup() {
       exportedAt: new Date().toISOString(),
       account: state.user ? state.user.email : '',
       settings: state.settings,
-      transactions: txMap
+      transactions: txMap,
+      pockets: state.pockets || {}
     };
+    if (typeof store.listPocketLog === 'function') {
+      try { payload.pocketLog = await store.listPocketLog(); } catch (e) {}
+    }
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -370,7 +375,7 @@ async function doBackup() {
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    URL.revokeObjectURL(a.href);
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
     try {
       await persistSettings({ lastBackup: new Date().toISOString() });
     } catch (e) {}
@@ -637,8 +642,10 @@ function openSettings() {
 
 async function submitSettings(e) {
   e.preventDefault();
+  const form = e.target;
+  if (form.dataset.busy === '1') return;
   const lines = (v) => v.split('\n').map((x) => x.trim()).filter(Boolean);
-  const settings = {
+  const settings = Object.assign({}, state.settings, {
     owner: $id('st-owner').value.trim() || DEFAULT_SETTINGS.owner,
     startDate: $id('st-start').dataset.iso || SEED_DATE,
     cycleWeeks: parseInt($id('st-cycle').value, 10) || 9,
@@ -648,14 +655,18 @@ async function submitSettings(e) {
     uiStyle: state.settings.uiStyle || 'classic',
     sources: lines($id('st-sources').value),
     purposes: lines($id('st-purposes').value)
-  };
+  });
+  form.dataset.busy = '1';
   try {
     await store.saveSettings(settings);
+    bumpDataVer();
     if (!isFirebase) handleData(await MockStore.init());
     $id('modal-settings').classList.add('hidden');
     toast(t('toast.saved'));
   } catch (err) {
     toast(t('toast.error', { msg: err.message }));
+  } finally {
+    delete form.dataset.busy;
   }
 }
 

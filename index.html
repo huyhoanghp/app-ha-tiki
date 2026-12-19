@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
@@ -236,7 +236,7 @@
         <h2 data-i18n="fs.title">🔮 Mô phỏng tương lai</h2>
         <div class="fs-form">
           <label><span data-i18n="fs.amount">Tiết kiệm mỗi kỳ</span>
-            <input type="number" id="fs-amount" min="0" step="1000" placeholder="100000">
+            <input type="number" id="fs-amount" inputmode="numeric" min="0" step="1000" placeholder="100000">
           </label>
           <label><span data-i18n="fs.freq">Tần suất</span>
             <div class="combo" id="fs-freq-combo">
@@ -246,7 +246,7 @@
             </div>
           </label>
           <label><span data-i18n="fs.periods">Số kỳ</span>
-            <input type="number" id="fs-periods" min="1" max="120" value="8">
+            <input type="number" id="fs-periods" inputmode="numeric" min="1" max="120" value="8">
           </label>
           <label><span data-i18n="fs.goal">Đến mục tiêu</span>
             <div class="combo" id="fs-goal-combo">
@@ -256,10 +256,10 @@
             </div>
           </label>
           <label><span data-i18n="fs.withdraw">Khoản rút dự kiến</span>
-            <input type="number" id="fs-withdraw" min="0" step="1000" placeholder="0">
+            <input type="number" id="fs-withdraw" inputmode="numeric" min="0" step="1000" placeholder="0">
           </label>
           <label><span data-i18n="fs.withdrawAfter">Rút sau kỳ thứ</span>
-            <input type="number" id="fs-withdraw-after" min="0" max="120" value="0">
+            <input type="number" id="fs-withdraw-after" inputmode="numeric" min="0" max="120" value="0">
           </label>
         </div>
         <div id="fs-result" class="fs-result"></div>
@@ -408,7 +408,7 @@
         </div>
       </div>
       <label><span data-i18n="field.qty">Số lượng (tờ)</span>
-        <input type="number" id="tx-qty" min="1" step="1" value="1" required>
+        <input type="number" id="tx-qty" inputmode="numeric" min="1" step="1" value="1" required>
       </label>
       <div class="tx-amount" id="tx-amount">Thành tiền: 0 ₫</div>
       <div class="field" id="tx-source-wrap"><span data-i18n="field.source">Nguồn tiền</span>
@@ -553,7 +553,7 @@
         <input type="text" id="goal-name" required maxlength="60" data-i18n-ph="ph.goalName" placeholder="VD: Mua xe đạp mới">
       </label>
       <label><span data-i18n="goal.target">Số tiền mục tiêu (₫)</span>
-        <input type="number" id="goal-amount" min="1000" step="1000" required>
+        <input type="number" id="goal-amount" inputmode="numeric" min="1000" step="1000" required>
       </label>
       <div class="field"><span data-i18n="goal.icon">Biểu tượng</span>
         <div class="goal-icons" id="goal-icons"></div>
@@ -769,7 +769,7 @@
         <div class="pocket-colors" id="pocket-colors"></div>
       </div>
       <label><span data-i18n="pk.target">Mục tiêu hũ (tùy chọn, ₫)</span>
-        <input type="number" id="pocket-target" min="0" step="1000">
+        <input type="number" id="pocket-target" inputmode="numeric" min="0" step="1000">
       </label>
       <div class="modal-actions">
         <button type="button" class="btn btn-ghost" id="pocket-cancel" data-i18n="btn.cancel">Hủy</button>
@@ -785,7 +785,7 @@
     <form id="pocket-move-form" class="modal-body">
       <div class="pocket-move-info" id="pocket-move-info"></div>
       <label><span data-i18n="pk.amount">Số tiền (₫)</span>
-        <input type="number" id="pocket-move-amount" min="1000" step="1000" required>
+        <input type="number" id="pocket-move-amount" inputmode="numeric" min="1000" step="1000" required>
       </label>
       <div class="modal-actions">
         <button type="button" class="btn btn-ghost" id="pocket-move-cancel" data-i18n="btn.cancel">Hủy</button>

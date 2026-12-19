@@ -81,10 +81,14 @@ function computeXpEvents() {
   return ev;
 }
 
+let _xpCache = null;
+
 function computeXp() {
+  if (_xpCache && _xpCache.ver === dataVer()) return _xpCache.xp;
   const ev = computeXpEvents();
   let total = 0;
   for (const k of Object.keys(ev)) total += ev[k];
+  _xpCache = { ver: dataVer(), xp: total };
   return total;
 }
 
@@ -107,7 +111,16 @@ const BADGE_DEFS = [
   { key: 'backup', icon: '💾', tier: 'badge.backup' }
 ];
 
+let _badgeCache = null;
+
 function computeBadges() {
+  if (_badgeCache && _badgeCache.ver === dataVer()) return _badgeCache.list;
+  const list = computeBadgesInner();
+  _badgeCache = { ver: dataVer(), list: list };
+  return list;
+}
+
+function computeBadgesInner() {
   const s = computeStats();
   const streak = computeStreak();
   const goals = state.settings.goals || [];

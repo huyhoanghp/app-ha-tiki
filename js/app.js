@@ -17,7 +17,7 @@ const DEFAULT_SETTINGS = {
   lastBackup: ''
 };
 
-const APP_VERSION = '6.1';
+const APP_VERSION = '6.2';
 const APP_UPDATED = '17/12/2026';
 
 const INVENTORY = [
@@ -149,6 +149,7 @@ const MockStore = {
   async moveToTrash(id, tx) {
     const data = this._read();
     const entry = Object.assign({}, tx, { deletedAt: new Date().toISOString() });
+    delete entry.id;
     if (!data.trash) data.trash = {};
     data.trash[id] = entry;
     delete data.transactions[id];
@@ -199,6 +200,14 @@ const MockStore = {
     const d = this._read();
     if (d.pockets && d.pockets[id]) { d.pockets[id].alloc = alloc; this._write(d); }
   },
+  async transferPocketAlloc(fromId, toId, fromAlloc, toAlloc) {
+    const d = this._read();
+    if (d.pockets && d.pockets[fromId] && d.pockets[toId]) {
+      d.pockets[fromId].alloc = fromAlloc;
+      d.pockets[toId].alloc = toAlloc;
+      this._write(d);
+    }
+  },
   async logPocketEvent(entry) {
     const d = this._read();
     if (!d.pocketLog) d.pocketLog = {};
@@ -217,7 +226,13 @@ const MockStore = {
     this._write(data);
   },
   async restoreAll(data) {
-    this._write({ settings: data.settings || JSON.parse(JSON.stringify(DEFAULT_SETTINGS)), transactions: data.transactions || {} });
+    const payload = {
+      settings: data.settings || JSON.parse(JSON.stringify(DEFAULT_SETTINGS)),
+      transactions: data.transactions || {}
+    };
+    if (data.pockets) payload.pockets = data.pockets;
+    if (data.pocketLog) payload.pocketLog = data.pocketLog;
+    this._write(payload);
   },
   async seedInventory() {
     const data = this._read() || { settings: state.settings, transactions: {} };
@@ -290,7 +305,6 @@ const FirebaseStore = {
       this._mirror = snap.val() || {};
       if (!this._mirror.transactions || typeof this._mirror.transactions !== 'object') this._mirror.transactions = {};
       if (!this._mirror.settings || typeof this._mirror.settings !== 'object') this._mirror.settings = {};
-      this._lastHash = JSON.stringify(this._mirror);
       state.dataReady = true;
       this._onData(JSON.parse(JSON.stringify(this._mirror)));
       const txRef = this._db.ref(base + '/transactions');
@@ -302,13 +316,12 @@ const FirebaseStore = {
     }).catch((err) => onErr(err));
   },
   _scheduleEmit() {
-    if (this._emitTimer) clearTimeout(this._emitTimer);
+    this._dirty = true;
+    if (this._emitTimer) return;
     this._emitTimer = setTimeout(() => {
       this._emitTimer = null;
-      if (!this._mirror) return;
-      const h = JSON.stringify(this._mirror);
-      if (h === this._lastHash) return;
-      this._lastHash = h;
+      if (!this._mirror || !this._dirty) return;
+      this._dirty = false;
       state.dataReady = true;
       this._onData(JSON.parse(JSON.stringify(this._mirror)));
     }, 250);
@@ -324,8 +337,12 @@ const FirebaseStore = {
   },
   async moveToTrash(id, tx) {
     const entry = Object.assign({}, tx, { deletedAt: new Date().toISOString() });
-    await this._db.ref('users/' + this._uid + '/trash/' + id).set(entry);
-    await this._db.ref('users/' + this._uid + '/transactions/' + id).remove();
+    delete entry.id;
+    const base = 'users/' + this._uid;
+    const upd = {};
+    upd['trash/' + id] = entry;
+    upd['transactions/' + id] = null;
+    await this._db.ref(base).update(upd);
   },
   async listTrash() {
     const snap = await this._db.ref('users/' + this._uid + '/trash').once('value');
@@ -337,8 +354,11 @@ const FirebaseStore = {
     if (!entry) return;
     const copy = Object.assign({}, entry);
     delete copy.deletedAt;
-    await this._db.ref('users/' + this._uid + '/transactions/' + id).set(copy);
-    await this._db.ref('users/' + this._uid + '/trash/' + id).remove();
+    const base = 'users/' + this._uid;
+    const upd = {};
+    upd['transactions/' + id] = copy;
+    upd['trash/' + id] = null;
+    await this._db.ref(base).update(upd);
   },
   async purgeTrash(id) {
     await this._db.ref('users/' + this._uid + '/trash/' + id).remove();
@@ -348,12 +368,14 @@ const FirebaseStore = {
       const snap = await this._db.ref('users/' + this._uid + '/trash').once('value');
       const all = snap.val() || {};
       const cutoff = Date.now() - 30 * 86400000;
+      const upd = {};
       for (const k of Object.keys(all)) {
         const t = all[k];
         if (t && t.deletedAt && new Date(t.deletedAt).getTime() < cutoff) {
-          await this._db.ref('users/' + this._uid + '/trash/' + k).remove();
+          upd['trash/' + k] = null;
         }
       }
+      if (Object.keys(upd).length) await this._db.ref('users/' + this._uid).update(upd);
     } catch (e) {}
   },
   async upsertPocket(id, data) {
@@ -364,6 +386,12 @@ const FirebaseStore = {
   },
   async updatePocketAlloc(id, alloc) {
     return this._db.ref('users/' + this._uid + '/pockets/' + id + '/alloc').set(alloc);
+  },
+  async transferPocketAlloc(fromId, toId, fromAlloc, toAlloc) {
+    const upd = {};
+    upd['users/' + this._uid + '/pockets/' + fromId + '/alloc'] = fromAlloc;
+    upd['users/' + this._uid + '/pockets/' + toId + '/alloc'] = toAlloc;
+    await this._db.ref().update(upd);
   },
   async logPocketEvent(entry) {
     return this._db.ref('users/' + this._uid + '/pocketLog').push(entry);
@@ -379,16 +407,22 @@ const FirebaseStore = {
   },
   async restoreAll(data) {
     const base = 'users/' + this._uid;
-    await this._db.ref(base + '/transactions').set(data.transactions || {});
-    await this._db.ref(base + '/settings').set(data.settings || {});
+    const upd = {};
+    upd['transactions'] = data.transactions || {};
+    upd['settings'] = data.settings || {};
+    if (data.pockets) upd['pockets'] = data.pockets;
+    if (data.pocketLog) upd['pocketLog'] = data.pocketLog;
+    await this._db.ref(base).update(upd);
   },
   async seedInventory() {
     const snap = await this._db.ref('users/' + this._uid + '/transactions').once('value');
     if (snap.exists()) return;
-    const txs = seedTransactions();
-    for (const t of txs) {
-      await this._db.ref('users/' + this._uid + '/transactions').push(t);
+    const txRef = this._db.ref('users/' + this._uid + '/transactions');
+    const upd = {};
+    for (const t of seedTransactions()) {
+      upd[txRef.push().key] = t;
     }
+    await txRef.update(upd);
   }
 };
 
@@ -429,6 +463,13 @@ function normalizeData(data) {
   }
   const txsObj = d.transactions || {};
   const txs = Object.keys(txsObj).map((id) => Object.assign({ id: id }, txsObj[id]));
+  for (const tx of txs) {
+    tx.amount = Number(tx.amount) || 0;
+    tx.qty = Number(tx.qty) || 0;
+    tx.denom = Number(tx.denom) || 0;
+    tx.date = String(tx.date || '');
+    if (tx.type !== 'nap' && tx.type !== 'rut') tx.type = 'nap';
+  }
   txs.sort((a, b) => {
     if ((a.date || '') !== (b.date || '')) return (b.date || '').localeCompare(a.date || '');
     return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
@@ -450,6 +491,7 @@ function handleData(data) {
   state.transactions = n.transactions;
   state.pockets = n.pockets || {};
   state.dataLoaded = true;
+  bumpDataVer();
   if (firstLoad && typeof applyTheme === 'function') {
     let saved = null;
     try { saved = localStorage.getItem(THEME_KEY); } catch (e) {}
@@ -477,24 +519,33 @@ async function rememberOption(listKey, value) {
 
 /* ================= STATS ================= */
 
+let __dataVer = 1;
+function bumpDataVer() { __dataVer++; }
+function dataVer() { return __dataVer; }
+
+let _statsCache = null;
+
 function computeStats() {
+  const key = __dataVer + '|' + (state.settings.startDate || '') + '|' + (state.settings.cycleWeeks || '');
+  if (_statsCache && _statsCache.key === key) return _statsCache.s;
   let total = 0, totalQty = 0, napSum = 0, rutSum = 0;
   const activeDays = new Set();
   for (const t of state.transactions) {
+    const amount = Number(t.amount) || 0;
     if (t.type === 'nap') {
-      total += t.amount;
-      totalQty += t.qty;
-      napSum += t.amount;
-      activeDays.add(t.date);
+      total += amount;
+      totalQty += Number(t.qty) || 0;
+      napSum += amount;
+      if (t.date) activeDays.add(t.date);
     } else {
-      total -= t.amount;
-      totalQty -= t.qty;
-      rutSum += t.amount;
+      total -= amount;
+      totalQty -= Number(t.qty) || 0;
+      rutSum += amount;
     }
   }
   const start = state.settings.startDate || SEED_DATE;
   const today = todayStr();
-  const lastTx = state.transactions.length ? state.transactions.reduce((m, t) => t.date > m ? t.date : m, start) : start;
+  const lastTx = state.transactions.length ? state.transactions.reduce((m, t) => (t.date || '') > m ? t.date : m, start) : start;
   const end = today > lastTx ? today : lastTx;
   const daysElapsed = Math.max(1, daysBetween(start, end) + 1);
   const weeksElapsed = Math.max(1, Math.ceil(daysElapsed / 7));
@@ -504,7 +555,7 @@ function computeStats() {
   const daysSinceStart = Math.max(0, daysBetween(start, today));
   const cycleWeeks = Math.max(1, parseInt(state.settings.cycleWeeks, 10) || 9);
   const weekInCycle = (Math.floor(daysSinceStart / 7) % cycleWeeks) + 1;
-  return {
+  const s = {
     total: total,
     totalQty: totalQty,
     napSum: napSum,
@@ -520,20 +571,30 @@ function computeStats() {
     weekInCycle: weekInCycle,
     cycleWeeks: cycleWeeks
   };
+  _statsCache = { key: key, s: s };
+  return s;
 }
 
+/* Group-by ho memory: cache ket qua theo dataVer */
+const _groupCache = {};
+
 function groupBy(type) {
+  const key = __dataVer + '|' + type;
+  if (_groupCache[key]) return _groupCache[key];
   const map = {};
   for (const t of state.transactions) {
-    let key;
-    if (type === 'week') key = dateToStr(weekStartOf(t.date));
-    else if (type === 'month') key = t.date.slice(0, 7);
-    else key = t.date.slice(0, 4);
-    if (!map[key]) map[key] = { nap: 0, rut: 0, count: 0 };
-    map[key].count++;
-    if (t.type === 'nap') map[key].nap += t.amount;
-    else map[key].rut += t.amount;
+    const date = t.date || '';
+    let key2;
+    if (type === 'week') key2 = dateToStr(weekStartOf(date));
+    else if (type === 'month') key2 = date.slice(0, 7);
+    else key2 = date.slice(0, 4);
+    if (!map[key2]) map[key2] = { nap: 0, rut: 0, count: 0 };
+    map[key2].count++;
+    const amount = Number(t.amount) || 0;
+    if (t.type === 'nap') map[key2].nap += amount;
+    else map[key2].rut += amount;
   }
+  _groupCache[key] = map;
   return map;
 }
 
@@ -565,17 +626,25 @@ function lastNPeriods(type, n) {
   return result;
 }
 
+const _sumPeriodCache = {};
+
 function sumPeriod(type, key) {
+  const cacheKey = __dataVer + '|' + type + '|' + key;
+  if (_sumPeriodCache[cacheKey]) return _sumPeriodCache[cacheKey];
   let nap = 0, rut = 0, count = 0;
   for (const t of state.transactions) {
+    const date = t.date || '';
     let k;
-    if (type === 'week') k = dateToStr(weekStartOf(t.date));
-    else if (type === 'month') k = t.date.slice(0, 7);
-    else k = t.date.slice(0, 4);
+    if (type === 'week') k = dateToStr(weekStartOf(date));
+    else if (type === 'month') k = date.slice(0, 7);
+    else k = date.slice(0, 4);
     if (k !== key) continue;
     count++;
-    if (t.type === 'nap') nap += t.amount;
-    else rut += t.amount;
+    const amount = Number(t.amount) || 0;
+    if (t.type === 'nap') nap += amount;
+    else rut += amount;
   }
-  return { nap: nap, rut: rut, net: nap - rut, count: count };
+  const out = { nap: nap, rut: rut, net: nap - rut, count: count };
+  _sumPeriodCache[cacheKey] = out;
+  return out;
 }

@@ -739,3 +739,47 @@ tức thì · **persist qua reload** (cả 4 pref) · hero đổi format số th
 1. **GĐ 4 — Saving Together (Feature 7)**: thử thách tiết kiệm cùng bạn bè. Chưa triển khai vì spec yêu cầu thiết kế kỹ TRƯỚC: schema nhiều user, Security Rules nhóm, luồng mời/tham gia/rời nhóm, quyền riêng tư (chỉ chia sẻ tỷ lệ hoàn thành, không lộ số dư/giao dịch), chống giả mạo dữ liệu. Gợi ý phương án: node `/challenges` riêng + chấm điểm server-side bằng bản sao tổng tiền (không cho member ghi lẫn nhau). Chờ ND duyệt mới thiết kế chi tiết + báo cáo phương án.
 2. **Kiểm kê phụ sau GĐ 4 (chưa lên lịch)**: Performance audit (mục 22), Accessibility (mục 23), Migration/Offline nâng cao (mục 17-18 — hiện đã có SW offline cơ bản + normalizeData tự chuyển đổi).
 3. Firebase Security Rules: file database.rules.json đã có từ C8 (mỗi user chỉ đọc/ghi CSDL của mình; owner duyệt đăng ký). Đã xác minh nội dung ngày 17/12/2026 — khuyến nghị ND mở Firebase Console đối chiếu rules đã publish.
+
+---
+
+## C19. AUDIT SÂU TOÀN DỰ ÁN — lỗi ẩn, thuật toán, trải nghiệm (theo yêu cầu ND)
+
+**Bối cảnh:** ND yêu cầu audit sâu toàn bộ, phát hiện lỗi ẩn sâu, áp dụng thuật toán nâng cao, điều chỉnh điểm chưa phù hợp. Đã đọc lại toàn bộ 10 file JS + index.html + sw.js.
+
+**Cam kết:** APP_VERSION **6.2**, SW `tietkiem-v15`.
+
+### Lỗi ẩn nghiêm trọng đã phát hiện & sửa
+
+| # | Lỗi | Mức độ | Sửa |
+|---|---|---|---|
+| A | **submitSettings xóa trắng goals/onboarded/lastBackup**: form cài đặt xây object settings MỚI thiếu các field này rồi `set()` đè toàn node → mỗi lần lưu cài đặt = mất toàn bộ mục tiêu (Dream Board trắng, XP/badges tụt), onboarding bật lại. Test cũ không bắt vì không test qua modal settings sau khi có goals | 🔴 nghiêm trọng | Patch trên bản copy `state.settings` (Object.assign) — AU1 xác minh goals sống sót sau save |
+| B | **Ghi DB 2 roundtrip không atomic**: moveToTrash (set trash + remove tx), restoreFromTrash, transfer pocket (2×updatePocketAlloc), purgeOldTrash (loop remove) — rớt mạng giữa chừng = tx nhân đôi trong trash hoặc mất tiền một hũ | 🔴 dữ liệu | Firebase **multi-path update** 1 lần: `update({'trash/'+id: entry, 'transactions/'+id: null})`; transfer pocket = `updatePocketTransfer` 1 update duy nhất (cả Mock + Firebase) |
+| C | **Backup/restore mất hũ tiền**: doBackup không export pockets/pocketLog; restoreAll không ghi lại → restore trên máy khác = mất toàn bộ hũ | 🔴 dữ liệu | Backup export thêm `pockets` + `pocketLog`; restoreAll ghi cả hai (backward-compatible với backup cũ) |
+| D | **Double-submit**: 6 form (tx/quick/goal/pocket/pocket-move/settings) không khóa khi await → bấm nhanh 2 lần tạo 2 giao dịch trùng | 🟠 | Guard `form.dataset.busy` + finally mở khóa — AU3 xác minh 3 submit đồng bộ chỉ tạo 1 tx |
+| E | **Số liệu dạng string cộng chuỗi**: tx amount/qty/denom từ Firebase/backup không coerce → `'100000' + '100000'` nếu data hỏng | 🟠 kế toán | normalizeData coerce `Number()` cho amount/qty/denom + chuẩn hóa date/type — AU2 xác minh 2.000.000 + '100000' = 2.100.000 ₫ |
+| F | **CSV/backup download có thể hủy**: `URL.revokeObjectURL` gọi ngay sau `a.click()` | 🟡 | Delay revoke 10s (CSV, backup JSON — wrShare đã sửa từ GĐ 3) |
+| G | **Kế toán lệch khi tx thiếu date** → `t.date.slice` crash cả tab phân tích | 🟡 | Guard `(t.date \|\| '')` mọi chỗ + normalize date luôn string |
+
+### Thuật toán nâng cao đã áp dụng
+1. **Memoization + cache invalidation theo version token**: thêm `__dataVer` (bump trong handleData + persistSettings + submitSettings). `computeStats`, `groupBy`, `sumPeriod`, `computeStreak`, `computeXp`, `computeBadges` giờ cache O(1) hit — trước đây mỗi renderAll gọi computeStats 12-15 lần O(n) + Set + Date parse. Với n giao dịch, chi phí render giảm từ O(15n) → O(n) mỗi lần dữ liệu thay đổi.
+2. **Dirty-flag emit** (FirebaseStore): thay JSON.stringify toàn bộ mirror 2 lần/emit bằng cờ `_dirty` — bỏ ~2×O(size) serialize mỗi event.
+3. **Atomic batch write**: seedInventory 9 push tuần tự → 1 update multi-path; purgeOldTrash N remove → 1 update.
+4. **Table cap 500 dòng** + ghi chú "{shown}/{n}" — chống DOM bloat khi data lớn; search đã debounce 180ms từ trước.
+5. **Bell seen-version**: chuông trước đây luôn có ≥1 thông báo (version) → badge mất ý nghĩa. Giờ chỉ hiện khi có version chưa xem (localStorage `tk_seenver`), tự clear khi mở chuông.
+
+### Trải nghiệm ND
+- **ESC đóng mọi modal** (trừ lock/PIN/onboarding — có chủ đích), đóng combo đang mở.
+- **inputmode="numeric"** cho 8 ô nhập số tiền/số lượng → bàn phím số trên mobile.
+- Chặn admin tự approve/deny chính mình trong bảng users (hiển thị "(bạn)").
+
+### Kiểm chứng — 105 checks PASS
+| Test | Kết quả |
+|---|---|
+| **test-audit (mới, 13 checks)** — settings giữ goals/onboarded, coerce số, triple-submit = 1 tx, ESC modal, trash entry sạch + undo, restoreAll giữ pockets, bell seen | **13/13** |
+| test-accounting (regression kế toán + backup) | 12/12 |
+| test-gd1b / test-gd2c / test-gd3 (regression đầy đủ) | 25/25 · 23/23 · 19/19 |
+
+### Ghi nhận chưa sửa (đánh giá rủi ro thấp)
+- Mật khẩu bio-login lưu localStorage dạng XOR obfuscate (thiết kế GĐ trước) — client-side không thể tuyệt đối an toàn; PIN khóa app đã dùng PBKDF2-SHA256 100k iterations (an toàn).
+- pocketLog fetch `limitToLast(8)` mỗi render panel hũ — network nhỏ, chấp nhận.
+- ExcelJS load từ CDN — offline chỉ mất xuất XLSX (đã có toast báo lỗi), CSV/backup vẫn chạy offline.

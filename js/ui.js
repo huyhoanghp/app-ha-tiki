@@ -281,7 +281,8 @@ function renderDetailTable() {
     return;
   }
   let nap = 0, rut = 0;
-  body.innerHTML = list.map((tx) => {
+  const shown = list.slice(0, 500);
+  body.innerHTML = shown.map((tx) => {
     if (tx.type === 'nap') nap += tx.amount; else rut += tx.amount;
     const cat = tx.type === 'nap' ? tx.source : tx.purpose;
     return `<tr>
@@ -298,6 +299,9 @@ function renderDetailTable() {
       </td>
     </tr>`;
   }).join('');
+  if (list.length > shown.length) {
+    body.innerHTML += '<tr><td colspan="8" class="empty-note">' + escHtml(t('detail.capped', { shown: shown.length, n: list.length })) + '</td></tr>';
+  }
   $id('detail-summary').innerHTML =
     `<span>${escHtml(t('sum.nap'))} <span class="tx-plus">${fmtVND(nap)}</span></span>
      <span>${escHtml(t('sum.rut'))} <span class="tx-minus">${fmtVND(rut)}</span></span>
@@ -407,6 +411,8 @@ function updateTxAmount() {
 
 async function submitTxForm(e) {
   e.preventDefault();
+  const form = e.target;
+  if (form.dataset.busy === '1') return;
   const qty = parseInt($id('tx-qty').value, 10);
   if (!qty || qty < 1) { toast(t('warn.qty')); return; }
   const denom = parseInt($id('tx-denom').dataset.value, 10) || 0;
@@ -422,6 +428,7 @@ async function submitTxForm(e) {
   };
   if (state.txMode === 'nap') data.source = ($id('tx-source').dataset.value || '').trim() || t('catOther');
   else data.purpose = ($id('tx-purpose').dataset.value || '').trim() || t('catOther');
+  form.dataset.busy = '1';
   try {
     if (state.editId) {
       await store.updateTransaction(state.editId, data);
@@ -434,6 +441,8 @@ async function submitTxForm(e) {
     closeTxModal();
   } catch (err) {
     toast(t('toast.error', { msg: err.message }));
+  } finally {
+    delete form.dataset.busy;
   }
 }
 
@@ -497,6 +506,8 @@ function renderQuickLast() {
 
 async function submitQuickForm(e) {
   e.preventDefault();
+  const form = e.target;
+  if (form.dataset.busy === '1') return;
   const amount = parseInt($id('q-amount').value, 10);
   if (!amount || amount < 1000) { toast(t('warn.qty')); return; }
   const parts = decomposeQuick(amount);
@@ -518,6 +529,7 @@ async function submitQuickForm(e) {
     data.purpose = cat;
   }
   saveLastQuick({ mode: quickMode, amount: amount, cat: cat });
+  form.dataset.busy = '1';
   try {
     await addTransaction(data);
     toast(quickMode === 'nap' ? t('toast.deposited', { amount: fmtVND(amount) }) : t('toast.withdrawn', { amount: fmtVND(amount) }));
@@ -527,6 +539,8 @@ async function submitQuickForm(e) {
     $id('q-note').value = '';
   } catch (err) {
     toast(t('toast.error', { msg: err.message }));
+  } finally {
+    delete form.dataset.busy;
   }
 }
 
@@ -621,7 +635,9 @@ function computeNotifications() {
   if (state.transactions.length && (!lastBk || (Date.now() - new Date(lastBk).getTime()) > 30 * 86400000)) {
     items.push(t('bell.backup'));
   }
-  items.push(t('bell.version', { v: APP_VERSION, date: APP_UPDATED }));
+  let seenVer = '';
+  try { seenVer = localStorage.getItem('tk_seenver') || ''; } catch (e) {}
+  if (seenVer !== APP_VERSION) items.push(t('bell.version', { v: APP_VERSION, date: APP_UPDATED }));
   return items;
 }
 
@@ -639,6 +655,8 @@ function openBellModal() {
   el.innerHTML = items.length
     ? items.map((x) => '<div class="bell-row">' + escHtml(x) + '</div>').join('')
     : '<div class="empty-note">' + escHtml(t('bell.empty')) + '</div>';
+  try { localStorage.setItem('tk_seenver', APP_VERSION); } catch (e) {}
+  renderBellBadge();
 }
 
 /* ================= ONBOARDING ================= */
@@ -886,7 +904,9 @@ async function renderUsersTable() {
       : r.status === 'denied'
         ? '<span class="tag tag-rut">' + escHtml(t('users.denied')) + '</span>'
         : '<span class="tag tag-wait">' + escHtml(t('users.pending')) + '</span>';
-    const actions = r.status === 'approved'
+    const actions = r.uid === (state.user && state.user.uid)
+      ? '<span class="tx-meta">' + escHtml(t('users.you')) + '</span>'
+      : r.status === 'approved'
       ? '<button class="btn-sm del" data-deny="' + r.uid + '">' + escHtml(t('users.revoke')) + '</button>'
       : r.status === 'denied'
         ? '<button class="btn-sm" data-approve="' + r.uid + '">' + escHtml(t('users.reapprove')) + '</button>'
@@ -1372,6 +1392,20 @@ function bindUI() {
     } catch (err) {
       toast(t('toast.error', { msg: err.message }));
     }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    const lock = $id('lock-screen');
+    if (lock && !lock.classList.contains('hidden')) return;
+    if (!$id('modal-pin').classList.contains('hidden')) return;
+    if (!$id('modal-onboarding').classList.contains('hidden')) return;
+    document.querySelectorAll('.modal-backdrop:not(.hidden)').forEach((m) => {
+      if (m.id === 'modal-date') closeDatePicker();
+      else if (m.id === 'modal-confirm') { confirmAction = null; m.classList.add('hidden'); }
+      else m.classList.add('hidden');
+    });
+    closeCombos();
   });
 }
 

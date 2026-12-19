@@ -73,19 +73,26 @@ function renderHeroProgress(s) {
     <div class="goal-bar"><div class="goal-fill ${done ? 'goal-fill-done' : ''}" style="width:${pct.toFixed(1)}%"></div></div>`;
 }
 
+let _streakCache = null;
+
 function computeStreak() {
+  if (_streakCache && _streakCache.ver === dataVer()) return _streakCache.n;
   const days = new Set();
-  for (const tx of state.transactions) days.add(tx.date);
-  if (!days.size) return 0;
-  let streak = 0;
-  const d = parseDate(todayStr());
-  if (!days.has(dateToStr(d))) d.setDate(d.getDate() - 1);
-  for (;;) {
-    if (days.has(dateToStr(d))) {
-      streak++;
-      d.setDate(d.getDate() - 1);
-    } else break;
+  for (const tx of state.transactions) {
+    if (tx.date) days.add(tx.date);
   }
+  let streak = 0;
+  if (days.size) {
+    const d = parseDate(todayStr());
+    if (!days.has(dateToStr(d))) d.setDate(d.getDate() - 1);
+    for (;;) {
+      if (days.has(dateToStr(d))) {
+        streak++;
+        d.setDate(d.getDate() - 1);
+      } else break;
+    }
+  }
+  _streakCache = { ver: dataVer(), n: streak };
   return streak;
 }
 
@@ -400,6 +407,8 @@ function openPocketModal(editId) {
 
 async function submitPocketForm(e) {
   e.preventDefault();
+  const form = e.target;
+  if (form.dataset.busy === '1') return;
   const name = $id('pocket-name').value.trim();
   if (!name) return;
   const iconBtn = $id('pocket-icons').querySelector('.goal-icon-btn.on');
@@ -410,6 +419,7 @@ async function submitPocketForm(e) {
   const id = pocketEditId || 'p' + Date.now();
   const prev = pocketEditId ? (state.pockets || {})[pocketEditId] : null;
   const data = { name: name, icon: icon, color: color, target: target, alloc: prev ? (prev.alloc || 0) : 0, createdAt: prev ? prev.createdAt : new Date().toISOString() };
+  form.dataset.busy = '1';
   try {
     await store.upsertPocket(id, data);
     if (!prev) await store.logPocketEvent({ type: 'create', toName: name, amount: 0, at: new Date().toISOString() });
@@ -418,6 +428,8 @@ async function submitPocketForm(e) {
     toast(t('pk.saved'));
   } catch (err) {
     toast(t('toast.error', { msg: err.message }));
+  } finally {
+    delete form.dataset.busy;
   }
 }
 
@@ -447,6 +459,8 @@ function openPocketMove(mode, pocketId) {
 
 async function submitPocketMoveForm(e) {
   e.preventDefault();
+  const form = e.target;
+  if (form.dataset.busy === '1') return;
   const amount = parseInt($id('pocket-move-amount').value, 10);
   if (!amount || amount < 1000) { toast(t('warn.qty')); return; }
   const pockets = state.pockets || {};
@@ -454,6 +468,7 @@ async function submitPocketMoveForm(e) {
   if (!p) return;
   const t2 = pocketTotals();
   const now = new Date().toISOString();
+  form.dataset.busy = '1';
   try {
     if (pocketMoveMode === 'add') {
       if (amount > t2.unalloc) { toast(t('pk.errOver')); return; }
@@ -468,8 +483,12 @@ async function submitPocketMoveForm(e) {
       const to = pockets[toId];
       if (!to) { toast(t('pk.errInsufficient')); return; }
       if (amount > (p.alloc || 0)) { toast(t('pk.errInsufficient')); return; }
-      await store.updatePocketAlloc(pocketMoveId, (p.alloc || 0) - amount);
-      await store.updatePocketAlloc(toId, (to.alloc || 0) + amount);
+      if (typeof store.transferPocketAlloc === 'function') {
+        await store.transferPocketAlloc(pocketMoveId, toId, (p.alloc || 0) - amount, (to.alloc || 0) + amount);
+      } else {
+        await store.updatePocketAlloc(pocketMoveId, (p.alloc || 0) - amount);
+        await store.updatePocketAlloc(toId, (to.alloc || 0) + amount);
+      }
       await store.logPocketEvent({ type: 'transfer', fromName: p.name, toName: to.name, amount: amount, at: now });
     }
     if (!isFirebase) handleData(MockStore.init ? await MockStore.init() : null);
@@ -477,6 +496,8 @@ async function submitPocketMoveForm(e) {
     toast(t('pk.moved'));
   } catch (err) {
     toast(t('toast.error', { msg: err.message }));
+  } finally {
+    delete form.dataset.busy;
   }
 }
 
@@ -555,6 +576,8 @@ function compressGoalImage(file) {
 
 async function submitGoal(e) {
   e.preventDefault();
+  const form = e.target;
+  if (form.dataset.busy === '1') return;
   const name = $id('goal-name').value.trim();
   const target = parseInt($id('goal-amount').value, 10);
   if (!name || !target || target < 1000) return;
@@ -569,14 +592,19 @@ async function submitGoal(e) {
   } else {
     goals.push(Object.assign({ id: 'g' + Date.now(), createdAt: new Date().toISOString() }, base));
   }
-  await persistSettings({ goals: goals });
-  $id('modal-goal').classList.add('hidden');
-  goalImageTmp = null;
-  renderGoals();
-  renderDreamBoard();
-  renderGoalCarousel();
-  renderHeroProgress(computeStats());
-  toast(t('goal.saved'));
+  form.dataset.busy = '1';
+  try {
+    await persistSettings({ goals: goals });
+    $id('modal-goal').classList.add('hidden');
+    goalImageTmp = null;
+    renderGoals();
+    renderDreamBoard();
+    renderGoalCarousel();
+    renderHeroProgress(computeStats());
+    toast(t('goal.saved'));
+  } finally {
+    delete form.dataset.busy;
+  }
 }
 
 function deleteGoal(id) {
